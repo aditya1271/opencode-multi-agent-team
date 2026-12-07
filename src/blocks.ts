@@ -179,7 +179,7 @@ function section(g: Block, n: number, fill: FillMap): string[] {
   const decide = below.length > 0 && below.every((l) => l.block.kind === "choice" || l.block.kind === "question")
   const out = [`## ${n}. ${g.title}`]
   if (decide) {
-    out.push("", `**Summary:** ${own.in_short ?? ""}`, "", "<!-- decide -->", "")
+    out.push("<!-- decide -->", "", `**Summary:** ${own.in_short ?? ""}`, "")
     for (const { path: p, block: b } of below) {
       const v = fill[p] ?? {}
       out.push(`- **${b.title}**: ${v.in_short ?? ""} **Recommended:** ${pick(v)}`)

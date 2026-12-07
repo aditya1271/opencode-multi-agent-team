@@ -157,9 +157,9 @@ export const DEFAULTS: Config = {
     cooldownMinutes: 10,
     groups: { fuse: ["fuse-*"], siemens: ["siemens"], "siemens-llm": ["siemens-llm"], "github-copilot": ["github-copilot"] },
     tiers: {
-      architect: "high", principal: "high", orchestrator: "high", auditor: "high",
-      manager: "mid", sentinel: "mid", lead: "mid", developer: "mid", worker: "mid", reviewer: "mid", critic: "mid", challenger: "mid",
-      intern: "low",
+      architect: "high", principal: "high", auditor: "high",
+      manager: "mid", sentinel: "mid", lead: "mid", developer: "mid", orchestrator: "mid", reviewer: "mid", critic: "mid", challenger: "mid",
+      worker: "low", intern: "low",
     },
   },
   teamwork: { maxParallel: 4, maxTasks: 12, workerAttempts: 2, verifyRounds: 2, replans: 2, auditRounds: 2, challenger: "milestone", waitMinutes: 10, maxTokens: 0, boardWaitSeconds: 120, dir: "" },
@@ -264,8 +264,8 @@ export function parseModel(spec: string, variant?: string): ModelRef {
 /** Teamwork roles use the models of the role they resemble until they get their own. */
 export const MODEL_FALLBACK: Partial<Record<Role, Role>> = {
   sentinel: "manager",
-  orchestrator: "architect",
-  worker: "developer",
+  orchestrator: "manager",
+  worker: "intern",
   critic: "reviewer",
   challenger: "developer",
   auditor: "reviewer",

@@ -9,9 +9,9 @@ Every role has one tier. A role only uses models of its own tier and never falls
 
 | Tier | Roles |
 |---|---|
-| high | architect, principal, orchestrator, auditor |
-| mid | manager, sentinel, lead, developer, worker, reviewer, critic, challenger |
-| low | intern |
+| high | architect, principal, auditor |
+| mid | manager, sentinel, lead, developer, orchestrator, reviewer, critic, challenger |
+| low | worker, intern |
 
 These are the defaults (`DEFAULTS.routing.tiers` in `src/config.ts`). A role with no entry is treated as `mid`.
 
@@ -58,7 +58,7 @@ Put these under `routing` in `opencode-multi-agent-team.json` (user file or `.op
   "routing": {
     "cooldownMinutes": 10,
     "groups": { "fuse": ["fuse-*"], "siemens": ["siemens"] },
-    "tiers": { "worker": "mid", "intern": "low" }
+    "tiers": { "worker": "low", "intern": "low", "orchestrator": "mid" }
   }
 }
 ```

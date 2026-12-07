@@ -1,6 +1,6 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { For, Index, Show, createEffect, createSignal, on, onCleanup } from "solid-js"
-import { compact, line, modelsText, roleIsRunning, TeamStats, type SidebarStats, type StatsRow } from "./rpc.ts"
+import { compact, line, modelsText, TeamStats, type SidebarStats, type StatsRow } from "./rpc.ts"
 import { setupReview } from "./review.tsx"
 import { fit, teamworkHeader, teamworkLines, type Tone } from "./twsidebar.ts"
 
@@ -218,18 +218,15 @@ export default Plugin.define({
                   </box>
                   <Show when={prefs.models}>
                     <For each={s().models}>
-                      {(m) => {
-                        const roleColor = () => (roleIsRunning(m.role, rows()) ? color.running() : color.muted())
-                        return (
-                          <>
-                            <text fg={roleColor()}>{` ${m.role} · ${m.tier}`}</text>
-                            <text fg={roleColor()}>{fit(`   ${m.models[0] ?? "(not set)"}`)}</text>
-                            <Show when={m.models.length > 1}>
-                              <text fg={roleColor()}>{fit(`   backup: ${m.models.slice(1).join(", ")}`)}</text>
-                            </Show>
-                          </>
-                        )
-                      }}
+                      {(m) => (
+                        <>
+                          <text fg={color.header()}>{` ${m.role}`}</text>
+                          <text fg={color.muted()}>{fit(`   ${m.models[0] ?? "(not set)"}`)}</text>
+                          <Show when={m.models.length > 1}>
+                            <text fg={color.muted()}>{fit(`   backup: ${m.models.slice(1).join(", ")}`)}</text>
+                          </Show>
+                        </>
+                      )}
                     </For>
                   </Show>
                 </>

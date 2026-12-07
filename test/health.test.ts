@@ -316,10 +316,11 @@ describe("health: shared singleton and defaults", () => {
   test("tiers: defaults, overrides, and a config with no routing at all", () => {
     expect(tierOf(DEFAULTS, "architect")).toBe("high")
     expect(tierOf(DEFAULTS, "principal")).toBe("high")
-    expect(tierOf(DEFAULTS, "orchestrator")).toBe("high")
+    expect(tierOf(DEFAULTS, "orchestrator")).toBe("mid")
     expect(tierOf(DEFAULTS, "auditor")).toBe("high")
-    for (const r of ["manager", "sentinel", "lead", "developer", "worker", "reviewer", "critic", "challenger"] as const)
+    for (const r of ["manager", "sentinel", "lead", "developer", "orchestrator", "reviewer", "critic", "challenger"] as const)
       expect(tierOf(DEFAULTS, r)).toBe("mid")
+    expect(tierOf(DEFAULTS, "worker")).toBe("low")
     expect(tierOf(DEFAULTS, "intern")).toBe("low")
     expect(tierOf(merge(DEFAULTS, { routing: { tiers: { worker: "high" } } }), "worker")).toBe("high")
     const bare = { ...DEFAULTS, routing: undefined } as unknown as typeof DEFAULTS

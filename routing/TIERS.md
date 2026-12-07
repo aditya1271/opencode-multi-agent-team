@@ -7,7 +7,7 @@ Sources: [GitHub Copilot models and pricing](https://docs.github.com/en/copilot/
 
 ## Tier: high
 
-Roles: architect, principal, orchestrator, auditor
+Roles: architect, principal, auditor
 
 | # | model | provider | price EUR input/output | reason |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ Roles: architect, principal, orchestrator, auditor
 
 ## Tier: mid
 
-Roles: manager, sentinel, lead, developer, worker, reviewer, critic, challenger
+Roles: orchestrator, manager, sentinel, lead, developer, reviewer, critic, challenger
 
 | # | model | provider | price EUR input/output | reason |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ Roles: manager, sentinel, lead, developer, worker, reviewer, critic, challenger
 
 ## Tier: low
 
-Roles: intern
+Roles: worker, intern
 
 | # | model | provider | price EUR input/output | reason |
 |---|---|---|---|---|

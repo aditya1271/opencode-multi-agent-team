@@ -374,7 +374,7 @@ and a hash-chained `events.jsonl` under `<taskDir>/teamwork/<run-id>/`.
 
 Models: `sentinel`, `orchestrator`, `worker`, `critic`, `challenger` and `auditor` are roles in
 `agents`. Until you set one, it uses the model of a similar role: sentinel → manager,
-orchestrator → architect, worker → developer, critic → reviewer, challenger → developer,
+orchestrator → manager, worker → intern, critic → reviewer, challenger → developer,
 auditor → reviewer. Slow models suit workers; give the Orchestrator and Auditor your strongest.
 
 Settings (`teamwork` in the config): `maxParallel` 4, `maxTasks` 12, `workerAttempts` 2,

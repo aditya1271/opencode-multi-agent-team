@@ -311,7 +311,7 @@ describe("R4: a mid-session failure switches to the next healthy same-tier candi
     const res = await runAgent(f.ctx, config, input("worker", { sessionID: "resumed" }), quiet, tracker, noPause)
     expect(res.end).toBe("model")
     expect(f.of("prompt").length).toBe(3)
-    expect(res.failure).toContain("mid-tier")
+    expect(res.failure).toContain("low-tier")
   })
 
   test("health is shared: a failure seen by one worker keeps a parallel worker off that model", async () => {
@@ -336,7 +336,7 @@ describe("R5: every same-tier candidate is down", () => {
     expect(res.end).toBe("model")
     expect(f.calls).toEqual([])
     expect(res.sessionID).toBeUndefined()
-    expect(res.failure).toContain("mid")
+    expect(res.failure).toContain("low-tier")
     expect(res.failure).toContain("fuse-kimi/k: budget exceeded")
     expect(res.failure).toContain("siemens/s: connection refused")
     expect(res.failure).toContain("No lower-tier model is used")
@@ -345,7 +345,7 @@ describe("R5: every same-tier candidate is down", () => {
 
   test("mid-session: the last candidate fails, the run ends with end 'model' and never switches to a lower tier", async () => {
     const { tracker } = clock()
-    // worker's own list holds only mid-tier models; the intern (low tier) list must never be consulted
+    // The explicit worker list is used as-is rather than appended to intern's fallback list.
     const config = configWith({
       worker: { model: ["fuse-kimi/k", "siemens/s"] },
       intern: { model: ["siemens/cheap-low-tier"] },
@@ -353,7 +353,7 @@ describe("R5: every same-tier candidate is down", () => {
     const f = fakeCtx(() => "fail")
     const res = await runAgent(f.ctx, config, input("worker"), quiet, tracker, noPause)
     expect(res.end).toBe("model")
-    expect(res.failure).toContain("mid-tier")
+    expect(res.failure).toContain("low-tier")
     expect(res.failure).toContain("fuse-kimi/k: 503 fuse-kimi/k unavailable")
     expect(res.failure).toContain("siemens/s: 503 siemens/s unavailable")
     expect(f.of("switchModel").map((a) => modelLabel(a.model))).toEqual(["siemens/s"])

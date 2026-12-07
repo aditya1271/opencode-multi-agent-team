@@ -25,9 +25,9 @@
     "principal":   { "model": ["anthropic/claude-opus-4-5", "openai/gpt-5"], "variant": "high" }
 
     // Teamwork (teamwork-manager). Optional: a role without a model uses the model of a similar
-    // role (sentinel: manager, orchestrator: architect, worker: developer, critic: reviewer,
+    // role (sentinel: manager, orchestrator: manager, worker: intern, critic: reviewer,
     // challenger: developer, auditor: reviewer).
-    // , "orchestrator": { "model": ["anthropic/claude-opus-4-5"], "variant": "high" }
+    // , "orchestrator": { "model": ["anthropic/claude-sonnet-4-5"] }
     // , "worker":       { "model": ["openai/gpt-5-mini"] }
     // , "auditor":      { "model": ["openai/gpt-5"] }
   },

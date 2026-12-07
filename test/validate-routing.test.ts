@@ -79,10 +79,10 @@ describe("validate-routing: fixtures built from tiers.json order", () => {
 
   test("a role without own models takes the list of the role it resembles", () => {
     const agents = goodAgents()
-    delete (agents as Record<string, unknown>).worker // inherits developer (mid), same tier
+    delete (agents as Record<string, unknown>).worker // inherits intern (low), same tier
     expect(validate(input({ agents })).ok).toBe(true)
-    delete (agents as Record<string, unknown>).developer
-    expect(problems(validate(input({ agents })), "c")).toContain("worker (models inherited from developer): no candidates")
+    delete (agents as Record<string, unknown>).intern
+    expect(problems(validate(input({ agents })), "c")).toContain("worker (models inherited from intern): no candidates")
   })
 
   test("a model ID that opencode.json does not have fails (a)", () => {

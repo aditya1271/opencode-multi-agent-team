@@ -1,5 +1,4 @@
 import { Rpc } from "@opencode/plugin/rpc"
-import type { Tier } from "./config.ts"
 
 const row = {
   type: "object",
@@ -146,12 +145,8 @@ export const TeamStats = Rpc.define({
             type: "array",
             items: {
               type: "object",
-              properties: {
-                role: { type: "string" },
-                models: { type: "array", items: { type: "string" } },
-                tier: { type: "string", enum: ["high", "mid", "low"] },
-              },
-              required: ["role", "models", "tier"],
+              properties: { role: { type: "string" }, models: { type: "array", items: { type: "string" } } },
+              required: ["role", "models"],
               additionalProperties: false,
             },
           },
@@ -333,13 +328,9 @@ export interface SidebarStats {
   /** A review waits in the dialog: done of total sections gone through. */
   review?: { title: string; done: number; total: number }
   /** Each role's configured models, main first. */
-  models: { role: string; models: string[]; tier: Tier }[]
+  models: { role: string; models: string[] }[]
   session: { tasks: number; questions: number; total: { calls: number; prompts: number; tools: number; tokens: number } }
 }
-
-/** Whether this role is making a live model call in the current task. */
-export const roleIsRunning = (role: string, rows: readonly Pick<StatsRow, "role" | "running">[]) =>
-  rows.some((row) => row.role === role && row.running)
 
 /** The `track` method of the opencode-edited-files plugin, so saved documents show in its sidebar. */
 export const EditedFilesTrack = Rpc.define({

@@ -7,7 +7,7 @@ import { acceptReport, allowedStatuses, checkProblem } from "../src/report.ts"
 import { beginRun, runs } from "../src/runtime.ts"
 import { appendFile, loadTask, migrateNames, newTask, save, taskId, WORKFLOWS } from "../src/state.ts"
 import { MODE_COMMANDS, Team } from "../src/team.ts"
-import { compact, line, modelsText, roleIsRunning } from "../src/rpc.ts"
+import { compact, line, modelsText } from "../src/rpc.ts"
 import { buildPrompt, join, render, stepTitles } from "../src/messages.ts"
 import { annotate, checkEdits, idRanges, indexOf, missingSummaries, shortView, splice, split, userView } from "../src/sections.ts"
 import { add, hints, table } from "../src/usage.ts"
@@ -1332,8 +1332,6 @@ describe("sidebar", () => {
       expect(s.task?.id).toBe(cur.id)
       expect(s.task?.attempts).toBe(3)
       expect(s.task?.rows.map((r) => [r.role, r.running])).toEqual([["lead", false], ["developer", true]])
-      expect(roleIsRunning("lead", s.task!.rows)).toBe(false)
-      expect(roleIsRunning("developer", s.task!.rows)).toBe(true)
       const developer = s.task!.rows[1]!
       expect([developer.calls, developer.prompts, developer.tools, developer.input, developer.cacheRead, developer.output]).toEqual([0, 2, 1, 100, 500, 30])
       expect(s.session.tasks).toBe(2)
@@ -1420,7 +1418,7 @@ describe("sidebar", () => {
   })
   test("sidebar lists each row's models and the configured models", async () => {
     const root = mkdtempSync(path.join(tmpdir(), "omat-models-"))
-    const config = merge(DEFAULTS, { taskDir: root, agents: { lead: { model: ["fuse/glm", "siemens/claude"] } }, routing: { tiers: { lead: "low" } } })
+    const config = merge(DEFAULTS, { taskDir: root, agents: { lead: { model: ["fuse/glm", "siemens/claude"] } } })
     const team = new Team({ session: { get: async () => undefined } } as never, config, () => {})
     try {
       const t = newTask(root, "ses_m", "/w", "x", 40)
@@ -1432,18 +1430,6 @@ describe("sidebar", () => {
       expect(modelsText(s.task!.rows[0]!.models)).toBe("fuse/glm → siemens/claude (backup)")
       expect(s.task?.workflow).toBe("code")
       expect(s.models.find((m) => m.role === "lead")?.models).toEqual(["fuse/glm", "siemens/claude"])
-      expect(s.models.find((m) => m.role === "lead")?.tier).toBe("low")
-      expect(s.models.find((m) => m.role === "architect")?.tier).toBe("high")
-      expect(s.models.map(({ role, tier }) => [role, tier])).toEqual([
-        ["manager", "mid"],
-        ["lead", "low"],
-        ["architect", "high"],
-        ["intern", "low"],
-        ["developer", "mid"],
-        ["reviewer", "mid"],
-        ["principal", "high"],
-      ])
-      expect(s.models.filter(({ models }) => models.length).map(({ role }) => role)).toEqual(["lead"])
       expect(s.models).toHaveLength(7)
     } finally {
       rmSync(root, { recursive: true, force: true })
@@ -1453,10 +1439,5 @@ describe("sidebar", () => {
     expect([compact(950), compact(1234), compact(56_000), compact(2_500_000)]).toEqual(["950", "1.2k", "56k", "2.5M"])
     expect(line("●", "developer", 1, 22, 333, "4.4k", "50%")).toHaveLength(35)
     expect(line(" ", "principal", 12, 1, 1, "1k", "1%")).toContain("principal  12")
-  })
-  test("a role is active only while its task row reports a live call", () => {
-    expect(roleIsRunning("lead", [{ role: "lead", running: true }])).toBe(true)
-    expect(roleIsRunning("lead", [{ role: "lead", running: false }])).toBe(false)
-    expect(roleIsRunning("lead", [{ role: "architect", running: true }])).toBe(false)
   })
 })

@@ -3,7 +3,7 @@ import path from "node:path"
 import type { Plugin } from "@opencode/plugin"
 type Context = Plugin.Context
 import { FRONT_AGENTS } from "./agents.ts"
-import { expandHome, modelLabel, modelsFor, ROLES, TEAMWORK_ROLES, tierOf, type Config, type Role, type WorkerRole } from "./config.ts"
+import { expandHome, modelLabel, modelsFor, ROLES, TEAMWORK_ROLES, type Config, type Role, type WorkerRole } from "./config.ts"
 import { buildPrompt, checksText, detailsView, dialogData, dialogOpen, docName, draftFile, draftTitle, howOutput, join, render, reviseAs, scopeText, sectionIndex, SKIP_CHECKS, styleView, walkable } from "./messages.ts"
 import { idRanges, indexOf, shownTitle, splice, split, type Scope } from "./sections.ts"
 import { EditedFilesTrack, type ReviewProgress, type SidebarStats } from "./rpc.ts"
@@ -285,7 +285,7 @@ export class Team {
       session.tasks++
     }
     const shown = ROLES.filter((r) => !TEAMWORK_ROLES.includes(r) || this.config.agents[r]?.model)
-    const models = shown.map((role) => ({ role, models: modelsFor(this.config, role).map(modelLabel), tier: tierOf(this.config, role) }))
+    const models = shown.map((role) => ({ role, models: modelsFor(this.config, role).map(modelLabel) }))
     const w = this.openDialog(task)
     // The RPC output check rejects `task: undefined`; leave the keys out instead.
     return {
