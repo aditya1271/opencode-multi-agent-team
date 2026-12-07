@@ -1,21 +1,19 @@
 import { Plugin } from "@opencode/plugin/tui"
-import { For, Show, createEffect, createSignal, on, onCleanup } from "solid-js"
-import { compact, line, modelsText, TeamStats, type SidebarStats, type StatsRow } from "./rpc.ts"
-import { setupConfirm } from "./confirm.tsx"
+import { For, Index, Show, createEffect, createSignal, on, onCleanup } from "solid-js"
+import { compact, line, modelsText, roleIsRunning, TeamStats, type SidebarStats, type StatsRow } from "./rpc.ts"
 import { setupReview } from "./review.tsx"
+import { fit, teamworkHeader, teamworkLines, type Tone } from "./twsidebar.ts"
 
 interface Prefs {
   expanded: boolean
   models?: boolean
-  calls?: boolean
 }
-
-/** Sidebar text width (the usage lines are 35 columns). */
-const WIDTH = 35
-const fit = (s: string) => (s.length > WIDTH ? s.slice(0, WIDTH - 1) + "…" : s)
 
 /** While an agent is running, re-read its live token counts this often. */
 const LIVE_POLL_MS = 3000
+
+/** The spinner of a running teamwork task moves this often. */
+const SPIN_MS = 120
 
 const resolveColor = (theme: unknown, tokenPath: string, fallback: string) => {
   const value = tokenPath.split(".").reduce<any>((acc, key) => acc?.[key], theme)
@@ -23,18 +21,6 @@ const resolveColor = (theme: unknown, tokenPath: string, fallback: string) => {
 }
 
 const tokensOf = (r: StatsRow) => r.input + r.output
-
-type CallRow = NonNullable<SidebarStats["calls"]>[number]
-const MARK: Record<CallRow["state"], string> = { running: "●", done: "✓", failed: "✗", cut: "○" }
-const duration = (secs: number) => (secs < 60 ? `${secs}s` : `${Math.round(secs / 60)}m`)
-
-/** A long text as at most `max` sidebar lines of `width` characters, the last one cut with "…". */
-const wrap = (text: string, width: number, max = 2) => {
-  const lines: string[] = []
-  for (let rest = text; rest && lines.length < max; rest = rest.slice(width)) lines.push(rest.slice(0, width))
-  if (text.length > width * max) lines[max - 1] = `${lines[max - 1].slice(0, width - 1)}…`
-  return lines
-}
 
 /** RPC errors are plain objects ({ type, message }), not Error instances. */
 const errorText = (e: unknown): string => {
@@ -61,7 +47,11 @@ export default Plugin.define({
       muted: () => resolveColor(context.theme, "text.muted", "#546e7a"),
       running: () => resolveColor(context.theme, "text.feedback.success.base", "#c3e88d"),
       warning: () => resolveColor(context.theme, "text.feedback.warning.base", "#ffcb6b"),
+      error: () => resolveColor(context.theme, "text.feedback.error.base", "#f07178"),
+      accent: () => resolveColor(context.theme, "text.feedback.info.base", "#82aaff"),
     }
+    const tone = (t: Tone) =>
+      ({ head: color.header(), muted: color.muted(), run: color.accent(), done: color.running(), warn: color.warning(), bad: color.error(), accent: color.warning() })[t]
 
     const rootOf = (sessionID: string) => context.data.session.root(sessionID) ?? sessionID
     const rpcOptions = (sessionID: string) => {
@@ -70,15 +60,15 @@ export default Plugin.define({
     }
 
     const review = setupReview(context, rpc, rootOf, rpcOptions, { ...color, accent: color.running })
-    const confirm = setupConfirm(context, rpc, rootOf, rpcOptions, { ...color, accent: color.running })
 
     function TeamSection(props: { sessionID: string }) {
       const [stats, setStats] = createSignal<SidebarStats | undefined>()
       const [error, setError] = createSignal<string | undefined>()
+      const [tick, setTick] = createSignal(0)
       let seq = 0
       let timer: ReturnType<typeof setTimeout> | undefined
 
-      // Child sessions (developer, analyst, ...) show their manager's numbers.
+      // Child sessions (developer, lead, ...) show their manager's numbers.
       const root = () => rootOf(props.sessionID)
       const refresh = () => {
         clearTimeout(timer)
@@ -103,10 +93,16 @@ export default Plugin.define({
           refresh()
         }),
       )
+      const teamworkBusy = () => !!stats()?.teamwork?.active
       createEffect(() => {
-        if (!stats()?.task?.rows.some((r) => r.running) && !stats()?.calls?.some((c) => c.state === "running")) return
+        if (!stats()?.task?.rows.some((r) => r.running) && !teamworkBusy()) return
         const poll = setInterval(refresh, LIVE_POLL_MS)
         onCleanup(() => clearInterval(poll))
+      })
+      createEffect(() => {
+        if (!teamworkBusy()) return
+        const spin = setInterval(() => setTick((n) => n + 1), SPIN_MS)
+        onCleanup(() => clearInterval(spin))
       })
       const stopChanged = rpc.events.on("changed", (event) => {
         if (event.data.sessionID === root()) refresh()
@@ -139,7 +135,16 @@ export default Plugin.define({
             }}
           >
             <text fg={color.header()}>{`${prefs.expanded ? "▼" : "▶"} Team `}</text>
-            <Show when={stats()?.task} fallback={<text fg={error() ? color.warning() : color.muted()}>{status()}</text>}>
+            <Show
+              when={stats()?.task}
+              fallback={
+                <Show when={stats()?.teamwork} fallback={<text fg={error() ? color.warning() : color.muted()}>{status()}</text>}>
+                  {(view: () => NonNullable<SidebarStats["teamwork"]>) => (
+                    <text fg={view().active ? color.accent() : color.muted()}>{teamworkHeader(view())}</text>
+                  )}
+                </Show>
+              }
+            >
               {(task: () => NonNullable<SidebarStats["task"]>) => (
                 <>
                   <text fg={color.muted()}>{`${task().workflow === "code" ? "" : task().workflow + " · "}${task().phase} · `}</text>
@@ -164,38 +169,10 @@ export default Plugin.define({
             )}
           </Show>
           <Show when={prefs.expanded}>
-            <Show when={stats()?.calls?.length}>
-              <box
-                flexDirection="row"
-                onMouseDown={(event: { stopPropagation(): void }) => {
-                  event.stopPropagation()
-                  void setPrefs((d) => void (d.calls = d.calls === false)).catch(() => {})
-                }}
-              >
-                <text fg={color.muted()}>{`${prefs.calls === false ? "▶" : "▼"} Calls · ↺#n same session as #n`}</text>
-              </box>
-              <Show when={prefs.calls !== false}>
-                <For each={stats()?.calls ?? []}>
-                  {(c) => {
-                    const pad = " ".repeat(Math.min(c.depth, 2) * 2)
-                    const hue = () => (c.state === "running" ? color.running() : c.state === "failed" ? color.warning() : color.header())
-                    return (
-                      <>
-                        <text fg={hue()}>{fit(`${pad}${c.depth ? "└" : " "}${MARK[c.state]} ${c.n ? `#${c.n} ` : ""}${c.role} ${duration(c.secs)}`)}</text>
-                        <For each={wrap(`${c.resumed ? (c.of ? `↺#${c.of}` : "↺") : "new"} · ${c.ask}`, WIDTH - pad.length - 3)}>
-                          {(l) => <text fg={color.muted()}>{`${pad}   ${l}`}</text>}
-                        </For>
-                        <Show when={c.state === "failed" && c.result}>
-                          <text fg={color.warning()}>{fit(`${pad}   ${c.result}`)}</text>
-                        </Show>
-                        <For each={c.notes.slice(0, 3)}>
-                          {(n) => <For each={wrap(n, WIDTH - pad.length - 5)}>{(l, i) => <text fg={color.warning()}>{`${pad}   ${i() === 0 ? "⚠" : " "} ${l}`}</text>}</For>}
-                        </For>
-                      </>
-                    )
-                  }}
-                </For>
-              </Show>
+            <Show when={stats()?.teamwork}>
+              {(view: () => NonNullable<SidebarStats["teamwork"]>) => (
+                <Index each={teamworkLines(view(), tick())}>{(l) => <text fg={tone(l().tone)}>{l().text}</text>}</Index>
+              )}
             </Show>
             <Show when={rows().length > 0}>
               <text fg={color.muted()}>{line(" ", "agent", "call", "prmt", "tool", "tok", "%")}</text>
@@ -241,15 +218,18 @@ export default Plugin.define({
                   </box>
                   <Show when={prefs.models}>
                     <For each={s().models}>
-                      {(m) => (
-                        <>
-                          <text fg={color.header()}>{` ${m.role}`}</text>
-                          <text fg={color.muted()}>{fit(`   ${m.models[0] ?? "(not set)"}`)}</text>
-                          <Show when={m.models.length > 1}>
-                            <text fg={color.muted()}>{fit(`   backup: ${m.models.slice(1).join(", ")}`)}</text>
-                          </Show>
-                        </>
-                      )}
+                      {(m) => {
+                        const roleColor = () => (roleIsRunning(m.role, rows()) ? color.running() : color.muted())
+                        return (
+                          <>
+                            <text fg={roleColor()}>{` ${m.role} · ${m.tier}`}</text>
+                            <text fg={roleColor()}>{fit(`   ${m.models[0] ?? "(not set)"}`)}</text>
+                            <Show when={m.models.length > 1}>
+                              <text fg={roleColor()}>{fit(`   backup: ${m.models.slice(1).join(", ")}`)}</text>
+                            </Show>
+                          </>
+                        )
+                      }}
                     </For>
                   </Show>
                 </>
@@ -265,7 +245,6 @@ export default Plugin.define({
     return () => {
       stopSlot()
       review.stop()
-      confirm.stop()
     }
   },
 })

@@ -1,0 +1,598 @@
+{
+  "prices": {
+    "fuse-claude-sonnet-5/claude-sonnet-5": {
+      "in": 2.61,
+      "out": 13.05
+    },
+    "fuse-gemini-3-5-flash-lite/gemini-3.5-flash-lite": {
+      "in": 0.621,
+      "out": 5.175
+    },
+    "fuse-gpt-5-6-luna/gpt-5.6-luna": {
+      "in": 0.9,
+      "out": 5.4
+    },
+    "fuse-gpt-6-luna/gpt-6-luna": {
+      "in": 0.1,
+      "out": 0.5
+    },
+    "fuse-gpt-6-1-sol/gpt-6.1-sol": {
+      "in": 2.0,
+      "out": 10.0
+    },
+    "siemens/claude-haiku-4-5": {
+      "in": 0.87,
+      "out": 4.35
+    },
+    "siemens/claude-haiku-5-5": {
+      "in": 0.087,
+      "out": 0.435
+    },
+    "siemens/claude-opus-4-8": {
+      "in": 4.35,
+      "out": 21.75
+    },
+    "siemens/claude-opus-5-5": {
+      "in": 3.48,
+      "out": 17.4
+    },
+    "siemens/claude-sonnet-5": {
+      "in": 2.61,
+      "out": 13.05
+    },
+    "siemens/claude-sonnet-5-5": {
+      "in": 1.74,
+      "out": 8.7
+    },
+    "github-copilot/claude-opus-5.5": {
+      "in": 3.694468,
+      "out": 18.472338
+    },
+    "github-copilot/gpt-5.6-sol": {
+      "in": 3.694468,
+      "out": 18.472338
+    },
+    "github-copilot/gpt-6-sol": {
+      "in": 1.847234,
+      "out": 9.236169
+    },
+    "github-copilot/gpt-6.1-sol": {
+      "in": 1.847234,
+      "out": 9.236169
+    },
+    "github-copilot/gpt-6.2-sol": {
+      "in": 1.847234,
+      "out": 9.236169
+    },
+    "github-copilot/claude-sonnet-5": {
+      "in": 1.847234,
+      "out": 9.236169
+    },
+    "github-copilot/claude-sonnet-5.5": {
+      "in": 1.847234,
+      "out": 9.236169
+    },
+    "github-copilot/gemini-4-argon": {
+      "in": 3.694468,
+      "out": 18.472338
+    },
+    "github-copilot/gemini-4-carbon": {
+      "in": 3.694468,
+      "out": 18.472338
+    },
+    "github-copilot/gemini-4-hydrogen": {
+      "in": 1.385425,
+      "out": 6.927127
+    },
+    "github-copilot/gemini-4-neon": {
+      "in": 2.770851,
+      "out": 13.854253
+    },
+    "github-copilot/gpt-5.3-codex": {
+      "in": 1.61633,
+      "out": 12.930636
+    },
+    "github-copilot/gpt-5.6-luna": {
+      "in": 0.184723,
+      "out": 1.10834
+    },
+    "github-copilot/gpt-6-astra": {
+      "in": 9.236169,
+      "out": 46.180844
+    },
+    "github-copilot/gpt-6.1-terra": {
+      "in": 0.923617,
+      "out": 4.618084
+    },
+    "github-copilot/gpt-6.2-astra": {
+      "in": 7.388935,
+      "out": 36.944675
+    },
+    "github-copilot/grok-4.6": {
+      "in": 1.847234,
+      "out": 5.541701
+    },
+    "github-copilot/grok-4.7": {
+      "in": 1.847234,
+      "out": 5.541701
+    },
+    "github-copilot/mai-code-2": {
+      "in": 0.461808,
+      "out": 2.309042
+    },
+    "github-copilot/claude-haiku-4.5": {
+      "in": 0.923617,
+      "out": 4.618084
+    },
+    "github-copilot/claude-haiku-5.5": {
+      "in": 0.092362,
+      "out": 0.461808
+    },
+    "github-copilot/gemini-3.8-flash": {
+      "in": 0.692713,
+      "out": 3.463563
+    },
+    "github-copilot/gpt-6-luna": {
+      "in": 0.092362,
+      "out": 0.461808
+    },
+    "github-copilot/mai-code-1.1-flash": {
+      "in": 0.184723,
+      "out": 1.10834
+    },
+    "github-copilot/mai-code-2-flash": {
+      "in": 0.046181,
+      "out": 0.230904
+    }
+  },
+  "groups": {
+    "fuse-claude-sonnet-4-6": "fuse",
+    "fuse-claude-sonnet-5": "fuse",
+    "fuse-cohere-command-a": "fuse",
+    "fuse-deepseek-v4-pro": "fuse",
+    "fuse-gemini-3-1-pro-preview": "fuse",
+    "fuse-gemini-3-5-flash-lite": "fuse",
+    "fuse-gemini-3-6-flash": "fuse",
+    "fuse-google-gemma-3-27b-it": "fuse",
+    "fuse-gpt-4-1": "fuse",
+    "fuse-gpt-4-1-nano": "fuse",
+    "fuse-gpt-4o": "fuse",
+    "fuse-gpt-4o-mini": "fuse",
+    "fuse-gpt-5-2-chat": "fuse",
+    "fuse-gpt-5-4": "fuse",
+    "fuse-gpt-5-6-luna": "fuse",
+    "fuse-gpt-5-6-terra": "fuse",
+    "fuse-gpt-6-luna": "fuse",
+    "fuse-gpt-6-1-sol": "fuse",
+    "fuse-gpt-oss-120b": "fuse",
+    "fuse-kimi-k2-5": "fuse",
+    "fuse-kimi-k2-6": "fuse",
+    "fuse-meta-llama-llama-3-1-70b-instruct": "fuse",
+    "fuse-qwen-qwen3-32b": "fuse",
+    "fuse-qwen-qwen3-32b-thinking": "fuse",
+    "fuse-qwen-qwen3-5-35b": "fuse",
+    "fuse-qwen-qwen3-8-27b": "fuse",
+    "siemens": "siemens",
+    "siemens-llm": "siemens-llm",
+    "github-copilot": "github-copilot"
+  },
+  "models": {
+    "fuse-claude-sonnet-4-6/claude-sonnet-4-6": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "Sonnet-class model, one generation older than Sonnet 5; no list price; solid mid."
+    },
+    "fuse-claude-sonnet-5/claude-sonnet-5": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "Sonnet-class: strong general coding/review model, below Opus; list price 2.61/13.05."
+    },
+    "fuse-cohere-command-a/Cohere/command-a": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "Cohere Command A is tuned for RAG/enterprise chat rather than agentic coding; low."
+    },
+    "fuse-deepseek-v4-pro/DeepSeek-V4-Pro": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "Large open-weights \"pro\" model, strong coding, but less proven in tool-using agent loops than Sonnet-class; mid."
+    },
+    "fuse-gemini-3-1-pro-preview/gemini-3.1-pro-preview": {
+      "tier": "high",
+      "group": "fuse",
+      "reason": "Gemini \"pro\" is Google's large reasoning-class model; no list price, placed high on family/size (pro, not flash)."
+    },
+    "fuse-gemini-3-5-flash-lite/gemini-3.5-flash-lite": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "Flash-lite is Google's smallest/cheapest tier; list price 0.621/5.175; low."
+    },
+    "fuse-gemini-3-6-flash/gemini-3.6-flash": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "Gemini flash (not lite): fast but capable, newer generation; no list price; mid."
+    },
+    "fuse-google-gemma-3-27b-it/google/gemma-3-27b-it": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "27B small open model, weak at long tool-using tasks; low."
+    },
+    "fuse-gpt-4-1/gpt-4.1": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "GPT-4.1 is a capable full-size coding model but older than GPT-5; mid."
+    },
+    "fuse-gpt-4-1-nano/gpt-4.1-nano": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "\"nano\" is the smallest GPT-4.1; low."
+    },
+    "fuse-gpt-4o/gpt-4o": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "GPT-4o is a full-size but older generation; adequate for routine coding; mid."
+    },
+    "fuse-gpt-4o-mini/gpt-4o-mini": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "\"mini\" small model of an older generation; low."
+    },
+    "fuse-gpt-5-2-chat/gpt-5.2-chat": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "GPT-5.2 chat-tuned variant; full-size, less agentic than flagship; mid."
+    },
+    "fuse-gpt-5-4/gpt-5.4": {
+      "tier": "high",
+      "group": "fuse",
+      "reason": "GPT-5.4 is a full-size GPT flagship of the previous generation; no list price; strong enough for planning/audit, placed high on family."
+    },
+    "fuse-gpt-5-6-luna/gpt-5.6-luna": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "\"luna\" is the mid-size GPT tier (list price 0.90/5.40, between nano and sol)."
+    },
+    "fuse-gpt-5-6-terra/gpt-5.6-terra": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "\"terra\" GPT-5.6 variant; no list price; assumed between luna and sol, mid."
+    },
+    "fuse-gpt-6-luna/gpt-6-luna": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "List price 0.10/0.50 puts it at the bottom price band; small model; low."
+    },
+    "fuse-gpt-6-1-sol/gpt-6.1-sol": {
+      "tier": "high",
+      "group": "fuse",
+      "reason": "GPT-6.1 \"sol\" is the top GPT-6.1 variant; list price 2.00/10.00 is in the frontier band; used for architecture-grade reasoning."
+    },
+    "fuse-gpt-oss-120b/gpt-oss-120b": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "120B open-weights reasoning model; adequate for mid-level tasks."
+    },
+    "fuse-kimi-k2-5/Kimi-K2.5": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "Previous Kimi generation; capable agentic coder; mid."
+    },
+    "fuse-kimi-k2-6/Kimi-K2.6": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "Large MoE agentic-coding model; capable but below frontier; mid."
+    },
+    "fuse-meta-llama-llama-3-1-70b-instruct/meta-llama/Llama-3.1-70B-Instruct": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "Llama 3.1 70B is an older general model, not strong at agentic coding; low."
+    },
+    "fuse-qwen-qwen3-32b/Qwen/Qwen3-32B": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "32B non-thinking dense model; low."
+    },
+    "fuse-qwen-qwen3-32b-thinking/Qwen/Qwen3-32B-Thinking": {
+      "tier": "mid",
+      "group": "fuse",
+      "reason": "32B with explicit thinking mode; reasoning boosted for its size; mid (lower edge)."
+    },
+    "fuse-qwen-qwen3-5-35b/Qwen/Qwen3.5-35B": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "~35B model; small by agent standards; low."
+    },
+    "fuse-qwen-qwen3-8-27b/Qwen/Qwen3.8-27B": {
+      "tier": "low",
+      "group": "fuse",
+      "reason": "27B model; small; low."
+    },
+    "siemens/claude-haiku-4-5": {
+      "tier": "low",
+      "group": "siemens",
+      "reason": "Haiku-class small model; list 0.87/4.35; low."
+    },
+    "siemens/claude-haiku-5-5": {
+      "tier": "low",
+      "group": "siemens",
+      "reason": "Haiku-class small model; list 0.087/0.435 (up to 100k context); low."
+    },
+    "siemens/claude-opus-4-5@20251101": {
+      "tier": "high",
+      "group": "siemens",
+      "reason": "Opus-class model (dated snapshot); no list price; high on family."
+    },
+    "siemens/claude-opus-4-6": {
+      "tier": "high",
+      "group": "siemens",
+      "reason": "Opus-class model; no list price; high on family."
+    },
+    "siemens/claude-opus-4-7": {
+      "tier": "high",
+      "group": "siemens",
+      "reason": "Opus-class model; no list price; high on family."
+    },
+    "siemens/claude-opus-4-8": {
+      "tier": "high",
+      "group": "siemens",
+      "reason": "Opus-class; list 4.35/21.75 (priced above Opus 5.5 but older); high."
+    },
+    "siemens/claude-opus-5-5": {
+      "tier": "high",
+      "group": "siemens",
+      "reason": "Opus-class top Claude; list 3.48/17.40; strongest reasoning available."
+    },
+    "siemens/claude-sonnet-4-6": {
+      "tier": "mid",
+      "group": "siemens",
+      "reason": "Sonnet-class older generation; no list price; mid."
+    },
+    "siemens/claude-sonnet-5": {
+      "tier": "mid",
+      "group": "siemens",
+      "reason": "Sonnet-class; list 2.61/13.05; mid."
+    },
+    "siemens/claude-sonnet-5-5": {
+      "tier": "mid",
+      "group": "siemens",
+      "reason": "Sonnet-class newest; list 1.74/8.70; mid (top of mid)."
+    },
+    "siemens-llm/deepseek-v4.1-flash": {
+      "tier": "low",
+      "group": "siemens-llm",
+      "reason": "\"flash\" distilled/fast variant of DeepSeek; low."
+    },
+    "siemens-llm/ministral-3-14b-instruct-2512": {
+      "tier": "low",
+      "group": "siemens-llm",
+      "reason": "14B Ministral; small; low."
+    },
+    "siemens-llm/qwen-3.8-27b": {
+      "tier": "low",
+      "group": "siemens-llm",
+      "reason": "27B model; small; low."
+    },
+    "github-copilot/claude-haiku-4.5": {
+      "tier": "low",
+      "group": "github-copilot",
+      "reason": "Haiku-class small model; low."
+    },
+    "github-copilot/claude-haiku-5.5": {
+      "tier": "low",
+      "group": "github-copilot",
+      "reason": "Haiku-class small model; low."
+    },
+    "github-copilot/claude-opus-5.5": {
+      "tier": "high",
+      "group": "github-copilot",
+      "reason": "Opus-class top Claude (same model as siemens opus-5-5); high."
+    },
+    "github-copilot/claude-sonnet-5": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "Sonnet-class; mid."
+    },
+    "github-copilot/claude-sonnet-5.5": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "Sonnet-class newest; mid."
+    },
+    "github-copilot/gemini-3.8-flash": {
+      "tier": "low",
+      "group": "github-copilot",
+      "reason": "Gemini flash tier; fast; low (conservative, copilot)."
+    },
+    "github-copilot/gemini-4-argon": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "Gemini 4 codename variant; size/strength undocumented; conservatively mid."
+    },
+    "github-copilot/gemini-4-carbon": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "Gemini 4 codename variant; size/strength undocumented; conservatively mid."
+    },
+    "github-copilot/gemini-4-hydrogen": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "Gemini 4 codename variant; size/strength undocumented; conservatively mid."
+    },
+    "github-copilot/gemini-4-neon": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "Gemini 4 codename variant; size/strength undocumented; conservatively mid."
+    },
+    "github-copilot/gpt-5.3-codex": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "Codex-tuned GPT-5.3: strong coder, not top-tier planner; mid."
+    },
+    "github-copilot/gpt-5.6-luna": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "\"luna\" is mid-size GPT tier (see fuse gpt-5.6-luna); mid."
+    },
+    "github-copilot/gpt-5.6-sol": {
+      "tier": "high",
+      "group": "github-copilot",
+      "reason": "\"sol\" top GPT-5.6 variant; high."
+    },
+    "github-copilot/gpt-6-astra": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "GPT-6 \"astra\" variant; unknown size; conservatively mid."
+    },
+    "github-copilot/gpt-6-luna": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "User-approved lowest-cost mid-tier candidate; its lightweight category is accepted for mid-tier work."
+    },
+    "github-copilot/gpt-6-sol": {
+      "tier": "high",
+      "group": "github-copilot",
+      "reason": "\"sol\" top GPT-6 variant; high."
+    },
+    "github-copilot/gpt-6.1-sol": {
+      "tier": "high",
+      "group": "github-copilot",
+      "reason": "GPT-6.1 sol, same model as fuse gpt-6.1-sol; high."
+    },
+    "github-copilot/gpt-6.1-terra": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "\"terra\" variant, assumed between luna and sol; mid."
+    },
+    "github-copilot/gpt-6.2-astra": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "GPT-6 \"astra\" variant; unknown size; conservatively mid."
+    },
+    "github-copilot/gpt-6.2-sol": {
+      "tier": "high",
+      "group": "github-copilot",
+      "reason": "Newer \"sol\" top GPT variant; high."
+    },
+    "github-copilot/grok-4.6": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "Grok 4.x general model; capable but unproven for agent loops here; mid."
+    },
+    "github-copilot/grok-4.7": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "Grok 4.x general model; capable but unproven for agent loops here; mid."
+    },
+    "github-copilot/mai-code-1.1-flash": {
+      "tier": "low",
+      "group": "github-copilot",
+      "reason": "\"flash\" small fast MAI code variant; low."
+    },
+    "github-copilot/mai-code-2": {
+      "tier": "mid",
+      "group": "github-copilot",
+      "reason": "MAI code model (non-flash); coding-focused; mid."
+    },
+    "github-copilot/mai-code-2-flash": {
+      "tier": "low",
+      "group": "github-copilot",
+      "reason": "\"flash\" small fast MAI code variant; low."
+    }
+  },
+  "roles": {
+    "architect": "high",
+    "principal": "high",
+    "orchestrator": "high",
+    "auditor": "high",
+    "manager": "mid",
+    "sentinel": "mid",
+    "lead": "mid",
+    "developer": "mid",
+    "worker": "mid",
+    "reviewer": "mid",
+    "critic": "mid",
+    "challenger": "mid",
+    "intern": "low"
+  },
+  "order": {
+    "high": [
+      "github-copilot/gpt-6-sol",
+      "github-copilot/gpt-6.1-sol",
+      "github-copilot/gpt-6.2-sol",
+      "fuse-gpt-6-1-sol/gpt-6.1-sol",
+      "siemens/claude-opus-5-5",
+      "github-copilot/claude-opus-5.5",
+      "github-copilot/gpt-5.6-sol",
+      "siemens/claude-opus-4-8",
+      "fuse-gemini-3-1-pro-preview/gemini-3.1-pro-preview",
+      "fuse-gpt-5-4/gpt-5.4",
+      "siemens/claude-opus-4-5@20251101",
+      "siemens/claude-opus-4-6",
+      "siemens/claude-opus-4-7"
+    ],
+    "mid": [
+      "github-copilot/gpt-6-luna",
+      "github-copilot/gpt-5.6-luna",
+      "github-copilot/mai-code-2",
+      "fuse-gpt-5-6-luna/gpt-5.6-luna",
+      "github-copilot/gpt-6.1-terra",
+      "github-copilot/gemini-4-hydrogen",
+      "github-copilot/gpt-5.3-codex",
+      "siemens/claude-sonnet-5-5",
+      "github-copilot/claude-sonnet-5",
+      "github-copilot/claude-sonnet-5.5",
+      "github-copilot/grok-4.6",
+      "github-copilot/grok-4.7",
+      "fuse-claude-sonnet-5/claude-sonnet-5",
+      "siemens/claude-sonnet-5",
+      "github-copilot/gemini-4-neon",
+      "github-copilot/gemini-4-argon",
+      "github-copilot/gemini-4-carbon",
+      "github-copilot/gpt-6.2-astra",
+      "github-copilot/gpt-6-astra",
+      "fuse-claude-sonnet-4-6/claude-sonnet-4-6",
+      "fuse-deepseek-v4-pro/DeepSeek-V4-Pro",
+      "fuse-gemini-3-6-flash/gemini-3.6-flash",
+      "fuse-gpt-4-1/gpt-4.1",
+      "fuse-gpt-4o/gpt-4o",
+      "fuse-gpt-5-2-chat/gpt-5.2-chat",
+      "fuse-gpt-5-6-terra/gpt-5.6-terra",
+      "fuse-gpt-oss-120b/gpt-oss-120b",
+      "fuse-kimi-k2-5/Kimi-K2.5",
+      "fuse-kimi-k2-6/Kimi-K2.6",
+      "fuse-qwen-qwen3-32b-thinking/Qwen/Qwen3-32B-Thinking",
+      "siemens/claude-sonnet-4-6"
+    ],
+    "low": [
+      "github-copilot/mai-code-2-flash",
+      "siemens/claude-haiku-5-5",
+      "github-copilot/claude-haiku-5.5",
+      "fuse-gpt-6-luna/gpt-6-luna",
+      "github-copilot/mai-code-1.1-flash",
+      "fuse-gemini-3-5-flash-lite/gemini-3.5-flash-lite",
+      "github-copilot/gemini-3.8-flash",
+      "siemens/claude-haiku-4-5",
+      "github-copilot/claude-haiku-4.5",
+      "fuse-cohere-command-a/Cohere/command-a",
+      "fuse-google-gemma-3-27b-it/google/gemma-3-27b-it",
+      "fuse-gpt-4-1-nano/gpt-4.1-nano",
+      "fuse-gpt-4o-mini/gpt-4o-mini",
+      "fuse-meta-llama-llama-3-1-70b-instruct/meta-llama/Llama-3.1-70B-Instruct",
+      "fuse-qwen-qwen3-32b/Qwen/Qwen3-32B",
+      "fuse-qwen-qwen3-5-35b/Qwen/Qwen3.5-35B",
+      "fuse-qwen-qwen3-8-27b/Qwen/Qwen3.8-27B",
+      "siemens-llm/deepseek-v4.1-flash",
+      "siemens-llm/ministral-3-14b-instruct-2512",
+      "siemens-llm/qwen-3.8-27b"
+    ]
+  },
+  "priceSources": {
+    "copilot": {
+      "source": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
+      "sourceCurrency": "USD",
+      "catalogCurrency": "EUR",
+      "usdPerEur": 1.0827,
+      "rateDate": "2026-12-03",
+      "basis": "official default-tier per-1M-token input/output prices; tier ordering uses input price"
+    }
+  }
+}

@@ -3,13 +3,14 @@ import { appendFileSync, mkdirSync } from "node:fs"
 import path from "node:path"
 import { agentId, DESCRIPTIONS, FRONT_AGENTS, FRONT_DESCRIPTIONS, ignoredTools, managerPrompt, permissionsFor, systemPrompt, workflowOf } from "./agents.ts"
 import { WORKFLOWS } from "./state.ts"
-import { expandHome, loadConfig, modelsFor, ROLES, tierOf, TIERS } from "./config.ts"
+import { expandHome, loadConfig, modelsFor, ROLES } from "./config.ts"
 import { registerFallback } from "./fallback.ts"
-import { registerGuards } from "./guards.ts"
+import { boardAction, registerGuards, type BoardInput } from "./guards.ts"
 import { acceptReport, REPORT_DESCRIPTION, REPORT_INPUT } from "./report.ts"
 import { TeamStats, type ReviewReply, type ReviewSave } from "./rpc.ts"
-import { runs, type Report } from "./runtime.ts"
+import type { Report } from "./runtime.ts"
 import { MODE_COMMANDS, Team, TEAM_DESCRIPTION, TEAM_SCHEMA, type TeamInput } from "./team.ts"
+import { Teamwork, TEAMWORK_DESCRIPTION, TEAMWORK_SCHEMA, type TeamworkInput } from "./teamwork.ts"
 
 export default Plugin.define({
   id: "opencode-multi-agent-team",
@@ -23,8 +24,7 @@ export default Plugin.define({
       } catch {}
     }
     const missing = ROLES.filter((r) => modelsFor(config, r).length === 0)
-    if (missing.length) log(`no model configured for: ${missing.map((r) => `${r} (tier ${tierOf(config, r)})`).join(", ")} (set tiers.<tier>.model or agents.<role>.model)`)
-    for (const [role, a] of Object.entries(config.agents)) if (a && "tier" in a && a.tier && !TIERS.includes(a.tier)) log(`warning: agents.${role}.tier "${a.tier}" is not one of ${TIERS.join(", ")}`)
+    if (missing.length) log(`no model configured for: ${missing.join(", ")} (set agents.<role>.model)`)
     for (const warning of ignoredTools(config)) log(`warning: ${warning}`)
 
     await ctx.agent.transform((editor) => {
@@ -33,11 +33,12 @@ export default Plugin.define({
         const ids = role === "manager" ? WORKFLOWS.map((w) => FRONT_AGENTS[w]) : [agentId(config, role)]
         for (const id of ids) {
           const workflow = workflowOf(id)
+          const front = role === "manager" || role === "sentinel"
           editor.update(id, (a) => {
             a.id = id as never
             a.name = id as never
-            a.mode = role === "manager" ? "primary" : "subagent"
-            a.hidden = role !== "manager"
+            a.mode = front ? "primary" : "subagent"
+            a.hidden = !front
             a.description = role === "manager" ? FRONT_DESCRIPTIONS[workflow] : DESCRIPTIONS[role]
             a.system = role === "manager" ? managerPrompt(config, workflow) : systemPrompt(config, role)
             if (models[0]) a.model = models[0] as never
@@ -49,6 +50,7 @@ export default Plugin.define({
     })
 
     const team = new Team(ctx, config, log)
+    const teamwork = new Teamwork(ctx, config, log)
 
     await ctx.tool.transform((editor) => {
       editor.add({
@@ -59,7 +61,7 @@ export default Plugin.define({
         execute: async (input, context) => {
           try {
             const workflow = workflowOf(context.agent)
-            const content = await team.handle({ ...(input as TeamInput), workflow, confirmed: undefined }, context.sessionID, context.signal)
+            const content = await team.handle({ ...(input as TeamInput), workflow }, context.sessionID, context.signal)
             return { content: await team.withDialog(context.sessionID, content) }
           } catch (e) {
             log(`team error: ${(e as Error).stack ?? String(e)}`)
@@ -70,18 +72,43 @@ export default Plugin.define({
         },
       })
       editor.add({
+        name: "teamwork",
+        description: TEAMWORK_DESCRIPTION,
+        input: TEAMWORK_SCHEMA,
+        options: { codemode: false },
+        execute: async (input, context) => {
+          try {
+            return { content: await teamwork.handle(input as TeamworkInput, context.sessionID, context.signal) }
+          } catch (e) {
+            log(`teamwork error: ${(e as Error).stack ?? String(e)}`)
+            return { content: `The teamwork plugin hit an error: ${(e as Error).message}\nNEXT ACTION: tell the user.` }
+          }
+        },
+      })
+      editor.add({
+        name: "board",
+        description:
+          "The team's shared board. post: write a message (use @task-id or @milestone to address someone; they see it at their next step). read: the latest posts. wait: sleep with no cost until someone mentions you (limited uses).",
+        input: {
+          type: "object",
+          properties: {
+            action: { type: "string", enum: ["post", "read", "wait"] },
+            text: { type: "string", description: "post: the message, with @mentions." },
+            to: { type: "array", items: { type: "string" }, description: "post: extra recipients besides the @mentions in the text." },
+          },
+          required: ["action"],
+        },
+        options: { codemode: false },
+        execute: async (input, context) => ({ content: await boardAction(context.sessionID, input as BoardInput) }),
+      })
+      editor.add({
         name: "report",
         description: REPORT_DESCRIPTION,
         input: REPORT_INPUT,
         options: { codemode: false },
         execute: async (input, context) => {
-          try {
-            return { content: acceptReport(config, context.sessionID, input as Report) }
-          } catch (e) {
-            const run = runs.get(context.sessionID)
-            if (run) run.reportRefused = (e as Error).message
-            throw e
-          }
+          const reply = acceptReport(config, context.sessionID, input as Report)
+          return { content: reply }
         },
       })
     })
@@ -110,7 +137,11 @@ export default Plugin.define({
     // Manager sessions whose review dialog is open in a TUI: opening on its own skips them; the button reopens anyway.
     const opened = new Set<string>()
     const rpc = await ctx.rpc.register(TeamStats, {
-      stats: async (input) => team.sidebar((input as { sessionID: string }).sessionID),
+      stats: async (input) => {
+        const { sessionID } = input as { sessionID: string }
+        const view = teamwork.sidebar(sessionID)
+        return { ...(await team.sidebar(sessionID)), ...(view ? { teamwork: view } : {}) }
+      },
       reviewClaim: async (input) => {
         const { sessionID, force } = input as { sessionID: string; force?: boolean }
         if (opened.has(sessionID) && !force) return {}
@@ -118,14 +149,6 @@ export default Plugin.define({
         if (!draft) return {}
         opened.add(sessionID)
         return { draft }
-      },
-      confirmClaim: async (input) => {
-        const offer = team.confirmClaim((input as { sessionID: string }).sessionID)
-        return offer ? { offer } : {}
-      },
-      confirmDone: async (input) => {
-        const { sessionID, id, send, text } = input as { sessionID: string; id: number; send: boolean; text?: string }
-        return { ok: team.confirmDone(sessionID, id, send, text) }
       },
       reviewSave: async (input) => {
         const { sessionID, key, progress } = input as ReviewSave
@@ -142,13 +165,11 @@ export default Plugin.define({
       },
     })
     team.onChange = (sessionID) => void rpc.events.emit("changed", { sessionID }).catch(() => {})
+    teamwork.onChange = team.onChange
     team.offerDialog = (sessionID) => {
       opened.delete(sessionID)
       void rpc.events.emit("review", { sessionID }).catch(() => {})
     }
-
-    team.offerConfirm = (sessionID) => void rpc.events.emit("confirm", { sessionID }).catch(() => {})
-    team.withdrawConfirm = (sessionID) => void rpc.events.emit("unconfirm", { sessionID }).catch(() => {})
 
     await registerGuards(ctx, config)
     await registerFallback(ctx, config, log)

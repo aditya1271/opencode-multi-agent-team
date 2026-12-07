@@ -4,33 +4,27 @@ An OpenCode V2 plugin that runs a fixed multi-agent coding workflow. Code decide
 runs next and enforces the limits; no model routes work. Cheap models do most of the work.
 Strong models write plans and give advice only when the team is stuck.
 
-See [overview.md](overview.md) for the workflow.
+See [overview.md](overview.md) for the workflow, and [plan.md](plan.md) for the full design.
 
 The agents are named after coding-team roles. Earlier versions used polisher, triage,
 senior, explorer, fixer, analyser and oracle; configs and saved tasks with those names still
-work. Later, lead became analyst, architect became planner and principal became architect;
-configs and saved tasks still using `lead` or `principal` work, but an old `architect` entry
-now means the new Architect: rename it to `planner`.
+work.
 
 ## Agents
 
-| Agent | Job | Default [tier](#models) |
-|---|---|---|
-| `build-manager` | Front agent for code changes: the team plans, edits, builds and tests. | cheap |
-| `plan-manager` | Front agent for plan documents: the team writes a plan for you to review. No code changes. | cheap |
-| `research-manager` | Front agent for research: the team investigates and writes a findings report. No code changes. | cheap |
-| `team-analyst` | Has the Intern search and quote the code (it reads only the task folder itself), then decides between a trivial fix and a plan. Writes the brief. | normal |
-| `team-planner` | Writes plans and documents. You approve each one. Advises Analyst when you keep sending its brief back. | good |
-| `team-intern` | Does code searches for Analyst and the Planner, and answers your code questions. | cheap |
-| `team-developer` | Edits, builds and tests. The only agent that changes files. | normal |
-| `team-reviewer` | Diagnoses failures and reviews finished work. | good |
-| `team-architect` | Reviews destructive plans, reviews a plan or document critically when you ask, and advises when the team is stuck or you keep sending a draft back. | expensive |
-| `team-operator` | Runs things for you (and for Analyst and Developer mid-task) and returns the output: commands, scripts, API calls (curl), web pages. Changes no code (no edit tool); dangerous commands ask you first. | cheap |
+| Agent | Job |
+|---|---|
+| `build-manager` | Front agent for code changes: the team plans, edits, builds and tests. |
+| `plan-manager` | Front agent for plan documents: the team writes a plan for you to review. No code changes. |
+| `research-manager` | Front agent for research: the team investigates and writes a findings report. No code changes. |
+| `team-lead` | Has the Intern search the code and reads only what it cites (no search tools), then decides between a trivial fix and a plan. Writes the brief. |
+| `team-architect` | Writes plans and documents. You approve each one. Advises Lead when you keep sending its brief back. |
+| `team-intern` | Does code searches for Lead and the Architect, and answers your code questions. |
+| `team-developer` | Edits, builds and tests. The only agent that changes files. |
+| `team-reviewer` | Diagnoses failures and reviews finished work. |
+| `team-principal` | Reviews destructive plans, reviews a plan or document critically when you ask, and advises when the team is stuck or you keep sending a draft back. |
 
-Ask for something to run ("run scripts/list-models and show me the output", "curl the
-models endpoint") and the manager sends it to the Operator with the `run` action, outside any
-task; an open task doesn't move. No agent copies secret values (API keys, tokens) into
-briefs, reports or answers: they name the variable or file instead.
+`teamwork-manager` is a fourth front agent, for big goals; see [Teamwork](#teamwork-parallel-workers).
 
 The three front agents (switch with Tab) rewrite your request, ask you to confirm it, and drive
 the team. They can't read, edit or run anything, and they share the `manager` entry of the
@@ -78,10 +72,9 @@ runs the TypeScript source directly. Requires OpenCode 2.2 or later.
    cp ~/opencode-multi-agent-team/examples/opencode-multi-agent-team.jsonc ~/.config/opencode/opencode-multi-agent-team.json
    ```
 
-   (or to `<project>/.opencode/opencode-multi-agent-team.json` for one project). Then set the
-   models of the four tiers (`tiers.cheap`, `normal`, `good`, `expensive`). The plugin ships no
-   default models. List a backup model from a different provider after the main one; the
-   plugin switches to it when the main model fails, then to the tier one level down. See [Models](#models).
+   (or to `<project>/.opencode/opencode-multi-agent-team.json` for one project). Then set a
+   model for every role. The plugin ships no default models. List a backup model from a
+   different provider after the main one; the plugin switches to it when the main model fails.
 
 5. **Set each project's build and test commands** (see
    [Build and test commands](#build-and-test-commands)). Without them, every task first asks
@@ -111,27 +104,26 @@ To update later, run `git pull` in the clone and restart OpenCode.
   the output"), the plan starts with a short Behaviour section instead. Trivial fixes go
   straight to the edit. If the how stage finds that a decision of the what-document can't work
   in the code, you get the what-document back with the evidence and decide.
-- **Want a plan, not a quick fix?** Say so ("plan it first"). The Analyst still writes the
-  brief but can't take the quick path, so the Planner always plans.
-- **Who knows what:** Analyst works from the Intern's findings, whose code the plugin checks
-  against the files. The Planner and Architect have no
-  file or code access: they work from Analyst's brief and ask Analyst (numbered questions A1, A2, …,
+- **Want a plan, not a quick fix?** Say so ("plan it first"). The Lead still writes the
+  brief but can't take the quick path, so the Architect always plans.
+- **Who knows what:** Lead reads the code and your files. The Architect and Principal have no
+  file or code access: they work from Lead's brief and ask Lead (numbered questions A1, A2, …,
   answered in `brief-answer-N.md`) when they need more. Code-search tools configured for them
   are ignored, with a warning in the log.
 - **Ask during a task:** while the team waits on you, a question goes to the agent the task
-  waits on (Planner, or Analyst before there's a plan), in its own session with the full
+  waits on (Architect, or Lead before there's a plan), in its own session with the full
   context. The task doesn't move; you then answer or decide.
 - **Plans:** you see what you get once you approve, the step titles, the risk and the plan file,
-  and reply in your own words (approve, ask for changes, ask a question, ask for Architect's
+  and reply in your own words (approve, ask for changes, ask a question, ask for Principal's
   review, or stop). Any feedback on the plan is sent as Change.
-- **Architect's review:** say "have Architect review it" while a plan or document waits for
-  you, or ask for it in the request. Architect checks whether it can be built as written and
-  whether it is the right design. On CHANGES the Planner revises once, and you see the review
-  next to the revised version. At most `limits.architectReviews` (2) per task.
+- **Principal's review:** say "have Principal review it" while a plan or document waits for
+  you, or ask for it in the request. Principal checks whether it can be built as written and
+  whether it is the right design. On CHANGES the Architect revises once, and you see the review
+  next to the revised version. At most `limits.principalReviews` (2) per task.
 - **When a draft keeps coming back:** the writer revises alone at first. At your 3rd round of
   comments on the same brief or document, the next adviser up reads the draft and all your
-  comments and gives numbered advice (ADV1, …); at the 5th, the one above it. Analyst's brief is
-  advised by the Planner, then Architect; the Planner's drafts by Architect. The writer
+  comments and gives numbered advice (ADV1, …); at the 5th, the one above it. Lead's brief is
+  advised by the Architect, then Principal; the Architect's drafts by Principal. The writer
   still writes the next version and must say how it handled each item; you see "Revised
   following …'s advice" on it. A writer that reports STUCK gets the next adviser right away,
   and when none is left the task comes to you. Set the rounds in `limits.escalateAfterComments`.
@@ -147,7 +139,7 @@ To update later, run `git pull` in the clone and restart OpenCode.
   marks just saves them. A section left unchanged this round may change only with a reason,
   shown to you as "also changed S9 (…)". Each version says what changed ("revised S5, S6 ·
   fine-tuned S8 · new S12"). A round of fine-tunes only goes straight to the writer (no
-  revision brief from the Analyst) and doesn't count toward the escalation rounds.
+  revision brief from the Lead) and doesn't count toward the escalation rounds.
 - **One section at a time:** long briefs, documents and plans are hard to take in at once.
   At every review stop the manager asks [All at once] [One section at a time]. One at a
   time shows a section per turn (`S3 · Concerns (3 of 9)`). Every section you review ends
@@ -227,10 +219,10 @@ written, with no confirmation, in any mode.
 
 ### Plan documents (`plan-manager`)
 
-A plan task has two approvals. First the Analyst has the Intern find your files and the code and writes a
+A plan task has two approvals. First the Lead reads your files and the code and writes a
 **concept brief**: the concerns that decide whether the result is good (yours first, in your
 framing), approaches for each, feasibility notes only where an idea could fail, and
-assumptions. You see it and can adjust it (`workflows.plan.confirmBrief`). The Planner then
+assumptions. You see it and can adjust it (`workflows.plan.confirmBrief`). The Architect then
 writes the **what-document** to `prompts/plan.instructions.md`. Once you approve it, the
 **how-document** (the change plan, `prompts/how.instructions.md`) is written in fresh sessions
 and saved next to it as `<name>.how.md`. Nobody edits code, and there is no build or test.
@@ -241,61 +233,53 @@ in place. If
 sidebar in your session shows the saved document, every file the team writes in the task folder
 (brief, answers, drafts, advice, …; not `state.json` or `logs/`), and the code Developer changed.
 
-You reply in your own words. Comments on any plan or document go to the Analyst first, who turns
+You reply in your own words. Comments on any plan or document go to the Lead first, who turns
 them into a revision brief (including places with the same problem that you didn't name); the
-Planner then revises it. Once you approve the how-document, an **[Implement it]** button
+Architect then revises it. Once you approve the how-document, an **[Implement it]** button
 switches the session to `build-manager` and starts a code task in which Developer carries out
 that plan directly.
 
 ### Research reports (`research-manager`)
 
-The Analyst sizes the research (quick, breadth or depth) and writes a research brief. Unless the
+The Lead sizes the research (quick, breadth or depth) and writes a research brief. Unless the
 research is quick, you see the brief first and can adjust it (`workflows.research.confirmBrief`).
 The Intern collects evidence (claim, source, verbatim excerpt) in a capped number of rounds
-(`workflows.research.internRounds`). The Planner writes the report from that evidence, to
+(`workflows.research.internRounds`). The Architect writes the report from that evidence, to
 `prompts/research.instructions.md`. A follow-up question on a finished report is appended to
 it as a new section.
 
 To change what a good document looks like ("make plans verbose", "always list
 alternatives"), set `workflows.plan.instructions` (what-document), `workflows.plan.howInstructions`
 (how-document and code plans) or `workflows.research.instructions` (inline text or a file). The
-Planner writes to it and Architect reviews against it. Code tasks use the same what and how
+Architect writes to it and Principal reviews against it. Code tasks use the same what and how
 standards; `workflows.code.confirmBrief` (default off) shows the concept brief there too.
-- **Questions:** Analyst, Planner and Architect may ask you questions. Answer in your own words.
+- **Questions:** Lead, Architect and Principal may ask you questions. Answer in your own words.
   Your answer goes back to the agent that asked, in its own session, so it keeps its context.
-- **Asking the Planner mid-work:** before failing or reporting blocked, Developer can ask
-  the Planner a question (status CONSULT), and Analyst can too while writing a brief. The
-  Planner has no file access, so the question must carry the evidence (`path:line` and
+- **Asking the Architect mid-work:** before failing or reporting blocked, Developer can ask
+  the Architect a question (status CONSULT), and Lead can too while writing a brief. The
+  Architect has no file access, so the question must carry the evidence (`path:line` and
   the code, or the exact output); the plugin refuses one without it. The answer goes back to
   the asker's session, which carries on; it isn't a failed attempt. Each pair (Developer ↔
-  Planner, Analyst ↔ Planner) has its own session, apart from the Planner's planning
-  session. Developer's starts fresh with each new plan, Analyst's with each stage, brief and
+  Architect, Lead ↔ Architect) has its own session, apart from the Architect's planning
+  session. Developer's starts fresh with each new plan, Lead's with each stage, brief and
   round of your comments, and either after `limits.consultsPerSession` (6) questions.
-  Limits: `consultsPerStep` (2) per plan step, `consultsPerBrief` (3) per brief. Architect
+  Limits: `consultsPerStep` (2) per plan step, `consultsPerBrief` (3) per brief. Principal
   never answers these.
-- **Having the Operator run something mid-task:** Analyst and Developer can report status
-  RUN to have the Operator run something they need: a web search or page, an API call, a
-  script whose output they need (Developer still runs builds and tests itself). Each run is a
-  separate Operator call you can see in the sidebar and the task folder (`run-N.md`,
-  `run-result-N.md`); the result goes back to the asker's session, which carries on. It
-  isn't a failed attempt. This is how research reaches the web: Analyst gathers web sources
-  for the research brief. Limit: `limits.runsPerTask` (6). Turn it off with
-  `"operatorCalls": false`.
-- **Step fix:** when Developer reports a step blocked, the Planner first tries to fix just
+- **Step fix:** when Developer reports a step blocked, the Architect first tries to fix just
   that step: it returns a replacement step, or two (a new step first, then the revised one).
   The plugin swaps them into a copy of the plan; finished steps and the rest stay as they
   are. You approve a one-line "Step N changed: …" (destructive or irreversible changes show
-  the full step text, and Architect reviews them first, as for a risky plan); safe and full
+  the full step text, and Principal reviews them first, as for a risky plan); safe and full
   auto approve it themselves (safe still stops at a risky one). Developer then carries on at
   that step. One fix per step: if the fixed step blocks again, the plan counts as failed.
-  When one step can't be patched, the Planner says so and writes a new plan as before.
+  When one step can't be patched, the Architect says so and writes a new plan as before.
 - **Attempts** are failed tries: the team's own work failed and has to be redone. That
   means a Developer step that fails its check or is blocked, a review that sends the work
-  back, Architect requesting changes to a plan, or an agent call that crashed, timed out or
-  never reported. Info requests, Intern searches, questions to the Planner, your questions
+  back, Principal requesting changes to a plan, or an agent call that crashed, timed out or
+  never reported. Info requests, Intern searches, questions to the Architect, your questions
   and answers, and revisions from your comments aren't attempts; their own limits bound them
-  (`needInfoPerTask`, `askRoundsPerDraft`, `analystSearchRounds`, `consultsPerStep`, `consultsPerBrief`,
-  `runsPerTask`, `questionsPerTask`, `escalateAfterComments`). `limits.taskAttempts`
+  (`needInfoPerTask`, `leadSearchRounds`, `consultsPerStep`, `consultsPerBrief`,
+  `questionsPerTask`, `escalateAfterComments`). `limits.taskAttempts`
   (default 10) caps failed attempts per task. `limits.taskAgentCalls` (default 100) caps all
   agent calls as a silent runaway guard.
 - **Stuck or out of attempts:** you get a report (what was tried, the last errors, the
@@ -309,14 +293,6 @@ standards; `workflows.code.confirmBrief` (default off) shows the concept brief t
   yellow when it switched). The last lines total the task and the whole session (all tasks and
   code questions). Click **▶ Models** to list every role's configured main and backup models.
   Click the header to collapse the section. Child sessions show their manager's numbers.
-- **Calls:** under the Team header, a **▼ Calls** list shows the latest agent calls as a tree:
-  `●` running, `✓` done, `✗` failed, `○` cut off by a restart, the time taken, and one line on
-  what the call is for. An agent asked by another (the Intern for the Analyst) sits under it.
-  A `⚠` line marks what went differently, written by the plugin from what it saw: a tool the
-  permission rules refused (with the first command or path), a read refused outside the task
-  folder, a switch to the backup model. The same record answers "what did the team do, and
-  why?": the manager reads it with the `why` action instead of guessing, and the progress line
-  carries the `⚠` too.
 - **Token counts** are uncached input plus output. Cache reads (a few percent of the input
   price) are left out, so the numbers track what you pay.
 
@@ -325,7 +301,7 @@ standards; `workflows.code.confirmBrief` (default off) shows the concept brief t
    agent    call prmt tool   tok    %
    manager     0    6    5   41k  12%
      fuse/kimi-k2.6
-   analyst        1   14   22   88k  26%
+   lead        1   14   22   88k  26%
      fuse/kimi-k2.6
   ●developer   2   31   58  190k  57%
      fuse/kimi-k2.6 → github-copil…
@@ -340,7 +316,74 @@ standards; `workflows.code.confirmBrief` (default off) shows the concept brief t
   updating from a version without the sidebar, the background server still has the old
   plugin list: close OpenCode and run `opencode service restart` (`/reload` isn't enough).
 
+  In a teamwork session the section shows the parallel run instead: a progress bar, one line
+  per task (a spinner while it works, `✓` done, `○` waiting with what it waits for, `✗` failed,
+  `⊘` blocked), one per milestone gate (`review · round 2`, `verified`), the audit, the last
+  board posts, and the run's tokens, budget and re-plans. With more than 8 tasks the finished
+  ones fold into one line. After a restart the stored run still shows, until you `resume` it.
+
+  ```
+  ▼ Team teamwork · running
+   Expression Calculator in Python
+   ▰▰▰▰▰▱▱▱▱▱ 2/4 tasks · 50%
+   ✓ lexer     done
+   ✓ docs      done
+   ⠹ parser    working
+   ○ cli       after parser
+   ◇ calc      gate
+  ─ board ──────────────────────────
+   ▸ lexer is done
+   @lexer → @parser: tokens are (type…
+   634k tok · replan 0/2
+  ```
+
 Edits are never reverted automatically. Every result lists the changed files.
+
+## Teamwork (parallel workers)
+
+The serial workflow above suits small changes. For a big goal, switch to `teamwork-manager`
+(Tab). It interviews you until the goal, the verification and the integrity mode are clear,
+shows you a prompt artifact, and starts a parallel team on your approval. Everything after
+that runs in the background; you get a digest whenever something finishes or goes wrong.
+
+How it runs (code decides, models propose):
+
+- **Orchestrator** splits the goal into a task graph: tasks with dependencies, the files each
+  owns, and milestones. Code rejects cycles, too many tasks, reserved names and tasks that
+  could run together but share files.
+- **Workers** run in parallel (`teamwork.maxParallel`, default 4), one session per task. A
+  worker may edit only the files its task owns and its scratch folder; anything else is refused
+  and names the owner.
+- **The board** is a shared, numbered, public channel. Workers and the Critic post to it; an
+  `@task-id` or `@milestone` mention wakes that member. A worker that needs another task's file
+  posts to its owner and either goes on or sleeps on the board (`wait`: free, capped per call).
+  You can post too, through the Sentinel (`say`), with an @mention, or to everyone.
+- **Milestone gates**: when a milestone's tasks are done, a **Critic** (review) and a
+  **Challenger** (adversarial tests) check it in parallel. Their issues go back to the owning
+  workers, up to `verifyRounds` times.
+- **Success Auditor** at the end: a PASS needs a verification command that it ran itself in that
+  call and that exited 0. Issues go back to the owning tasks, up to `auditRounds` times.
+- **Re-plan**: when tasks fail or block, the Orchestrator re-plans what is left (`replans`
+  times). When the budget (`maxTokens`) or the retries run out, the run stops and says why;
+  `resume` continues it.
+- **Integrity mode** (`development`, `demo`, `benchmark`) is written into the brief. Critic and
+  Auditor check against it.
+
+Every run keeps `run.json`, `brief.md`, `graph.json`, `plan.md`, `board.jsonl`, `summary.md`
+and a hash-chained `events.jsonl` under `<taskDir>/teamwork/<run-id>/`.
+
+Models: `sentinel`, `orchestrator`, `worker`, `critic`, `challenger` and `auditor` are roles in
+`agents`. Until you set one, it uses the model of a similar role: sentinel → manager,
+orchestrator → architect, worker → developer, critic → reviewer, challenger → developer,
+auditor → reviewer. Slow models suit workers; give the Orchestrator and Auditor your strongest.
+
+Settings (`teamwork` in the config): `maxParallel` 4, `maxTasks` 12, `workerAttempts` 2,
+`verifyRounds` 2, `replans` 2, `auditRounds` 2, `challenger` `"milestone"` or `"off"`,
+`waitMinutes` 10, `maxTokens` 0 (no limit), `boardWaitSeconds` 120, `dir` (where run folders go;
+default `<taskDir>/teamwork`).
+
+Not included: separate worktrees per worker. Isolation is the file ownership above, so tasks
+that must change the same file are ordered with dependencies.
 
 ## Limits (defaults)
 
@@ -348,11 +391,11 @@ Edits are never reverted automatically. Every result lists the changed files.
 |---|---|
 | Agent calls per task | 40, then [Continue +10] |
 | Developer rounds per plan step | 2 |
-| Failed plans before Architect advice | 2 (Architect advice: once per task) |
+| Failed plans before Principal advice | 2 (Principal advice: once per task) |
 | Your comment rounds on one draft before advice | 3 (next adviser), 5 (the one above) |
 | Searches / question rounds per task | 6 / 4 |
-| Analyst's search rounds (handed to the Intern) before each report | 3 |
-| Tool calls per agent call | analyst 15, planner 25, intern 100, developer 150, reviewer 30, architect 20, operator 30 |
+| Lead's search rounds (handed to the Intern) before each report | 3 |
+| Tool calls per agent call | lead 15, architect 25, intern 100, developer 150, reviewer 30, principal 20 |
 | Time per agent call | 30 min (developer 240), or 15 min without activity |
 
 All limits are in the config file under `limits`.
@@ -375,7 +418,7 @@ Use the exact commands you would type. For a remote build, give the whole comman
 `"build": "ssh buildhost \"cd /work/view3 && make -j16\""`. Leave out what doesn't exist
 (e.g. only `build`).
 
-- The commands go to Analyst, Planner, Developer and the Reviewer, with the rule to use only these.
+- The commands go to Lead, Architect, Developer and the Reviewer, with the rule to use only these.
   Plans use them as check commands. A step is done only when its check really ran and passed.
 - They count as builds: long timeout (`buildCommands.timeoutMin`), and the output goes to
   `logs/`.
@@ -394,39 +437,6 @@ or tested". There is no extra review, so check the changes yourself.
 
 To skip in one project only, set `"checks": { "whenMissing": "skip" }` in that project's
 config.
-
-## Models
-
-You name models per tier once; each role uses its default tier:
-
-| Tier | Roles (default) |
-|---|---|
-| `cheap` | manager (the front agents), intern, operator |
-| `normal` | analyst, developer |
-| `good` | planner, reviewer |
-| `expensive` | architect |
-
-```jsonc
-"tiers": {
-  "cheap":     { "model": ["openai/gpt-5-mini", "anthropic/claude-haiku-4-5"], "variant": "low" },
-  "normal":    { "model": ["openai/gpt-5-mini", "anthropic/claude-haiku-4-5"] },
-  "good":      { "model": ["openai/gpt-5", "anthropic/claude-sonnet-4-5"] },
-  "expensive": { "model": ["anthropic/claude-opus-4-5", "openai/gpt-5"], "variant": "high" }
-},
-"agents": {
-  "intern": { "tier": "normal" },                 // another tier for this role
-  "developer": { "model": "openai/gpt-5-codex" }  // its own model always wins
-}
-```
-
-Order of preference: `agents.<role>.model`, then `agents.<role>.tier`, then the role's default
-tier. `agents.<role>.variant` wins over the tier's `variant`. A role whose tier has no models
-and that has no model of its own can't run; the plugin log lists such roles at startup.
-
-When a model fails (after its short retry waits) or returns an empty reply (often a rate limit or
-used-up quota), the agent moves on to the next model: its backup, then the main and backup of
-the tier one level down (`expensive` → `good` → `normal` → `cheap`). Each model is tried once
-per call, and each switch is logged in `plugin.log`.
 
 ## Per-agent tools and instructions
 
@@ -451,16 +461,10 @@ with whatever you use to explore code (a code graph, clangd, a docs RAG, ...):
 }
 ```
 
-Give code-search tools to the Intern, not Analyst. Analyst doesn't read code: it reads only the task folder
-(the request, your answers, the Intern's findings) and asks the Intern for everything else.
-Tools you add to Analyst still work, so a code-search MCP there lets it search again; add only
+Give code-search tools to the Intern, not Lead. Lead doesn't search: it can read only the files
+the request, your material or the Intern's findings name, and sends every search to the Intern.
+Tools you add to Lead still work, so a code-search MCP there lets it search again; add only
 tools that fetch your material (an issue tracker, a wiki).
-
-Every agent's first message starts with the working directory and its version control,
-detected once per folder: a Perforce workspace (the `p4 info` client whose root contains the
-folder), git, or none. Outside Perforce it also says not to use p4. So Perforce instructions
-you append for all projects can apply only where they fit: start them with "Only when the
-first message says this is a Perforce workspace; otherwise ignore this section."
 
 Code-search tools often skip some files. A code graph indexes only the languages it knows,
 so SWIG `.i` files, scripts or generated sources may be missing. When its search finds
@@ -490,13 +494,15 @@ error-detective, code-reviewer and architect-reviewer subagents.
 
 Each task writes to `~/.cache/opencode-multi-agent-team/<task-id>/` (`taskDir`):
 - `request.md`, `brief.md`, `plan-N.md`, `doc-N.md`, `findings-N.md`, `report-N.md`,
-  `analysis-N.md`, `architect-N.md`, `answers.md`, `existing.md` (the document as it was
+  `analysis-N.md`, `principal-N.md`, `answers.md`, `existing.md` (the document as it was
   before a task edited it)
-- how stage: `how-brief.md`, `how-answers.md`; Analyst's answers to the Planner or Architect:
+- how stage: `how-brief.md`, `how-answers.md`; Lead's answers to the Architect or Principal:
   `brief-answer-N.md` / `how-brief-answer-N.md`; `infeasible-N.md`; `advice-N.md` (with how
   the writer handled each item), `stuck-N.md`
 - `logs/`: full build and long command output
 - `state.json`
+
+Teamwork runs write to `teamwork/<run-id>/` instead (see above).
 
 `usage.jsonl` in the task root keeps one usage line per task. `plugin.log` records what the
 plugin did.

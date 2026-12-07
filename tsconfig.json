@@ -12,5 +12,5 @@
     "jsx": "preserve",
     "jsxImportSource": "@opentui/solid"
   },
-  "include": ["src"]
+  "include": ["src/index.ts", "src/tui.tsx", "src/rpc.ts"]
 }

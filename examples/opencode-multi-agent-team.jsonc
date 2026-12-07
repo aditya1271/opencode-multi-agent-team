@@ -1,9 +1,5 @@
 // Copy to ~/.config/opencode/opencode-multi-agent-team.json (or <project>/.opencode/).
-// Models: name the models of each tier once. Each role uses its default tier:
-//   cheap: manager, intern, operator   normal: analyst, developer
-//   good: planner, reviewer            expensive: architect
-// agents.<role>.tier picks another tier; agents.<role>.model always wins (its "variant" wins
-// over the tier's). List a backup from a different provider after the main model.
+// Every role needs a model. List a backup from a different provider after the main model.
 // "provider/model#variant" or a separate "variant" both work.
 //
 // Optional per agent (see README "Per-agent tools and instructions"):
@@ -13,21 +9,42 @@
 //   "commands": [...]      extra shell commands, e.g. "graphify *", "clangd-query *"
 //   "instructions": "..."  replaces prompts/<role>.instructions.md (text or file path)
 //   "append": "..."        added at the end of the prompt (text or file path)
-// Code-search tools help analyst, intern and reviewer most. Planner and architect have no tool
-// access (only skills): they ask Analyst, so tools configured for them are ignored.
+// Code-search tools help lead, intern and reviewer most. Architect and principal have no tool
+// access (only skills): they ask Lead, so tools configured for them are ignored.
 {
-  "tiers": {
-    "cheap": { "model": ["openai/gpt-5-mini", "anthropic/claude-haiku-4-5"], "variant": "low" },
-    "normal": { "model": ["openai/gpt-5-mini", "anthropic/claude-haiku-4-5"] },
-    "good": { "model": ["openai/gpt-5", "anthropic/claude-sonnet-4-5"] },
-    "expensive": { "model": ["anthropic/claude-opus-4-5", "openai/gpt-5"], "variant": "high" }
-  },
   "agents": {
+    "manager": { "model": ["openai/gpt-5-mini", "anthropic/claude-haiku-4-5"] },
+    "lead":   { "model": ["openai/gpt-5-mini", "anthropic/claude-haiku-4-5"] },
+    "architect":   { "model": ["openai/gpt-5", "anthropic/claude-sonnet-4-5"], "variant": "high" },
     "intern": {
-      // "mcps": ["codebase-memory"], "skills": ["codebase-memory"], "commands": ["graphify *"]
-    }
-    // A role's own model wins over its tier:
-    // , "developer": { "model": ["openai/gpt-5", "anthropic/claude-sonnet-4-5"], "variant": "medium" }
+      "model": ["openai/gpt-5-mini", "anthropic/claude-haiku-4-5"], "variant": "low"
+      // , "mcps": ["codebase-memory"], "skills": ["codebase-memory"], "commands": ["graphify *"]
+    },
+    "developer":    { "model": ["openai/gpt-5-mini", "anthropic/claude-haiku-4-5"] },
+    "reviewer": { "model": ["openai/gpt-5", "anthropic/claude-sonnet-4-5"] },
+    "principal":   { "model": ["anthropic/claude-opus-4-5", "openai/gpt-5"], "variant": "high" }
+
+    // Teamwork (teamwork-manager). Optional: a role without a model uses the model of a similar
+    // role (sentinel: manager, orchestrator: architect, worker: developer, critic: reviewer,
+    // challenger: developer, auditor: reviewer).
+    // , "orchestrator": { "model": ["anthropic/claude-opus-4-5"], "variant": "high" }
+    // , "worker":       { "model": ["openai/gpt-5-mini"] }
+    // , "auditor":      { "model": ["openai/gpt-5"] }
+  },
+
+  // Parallel teamwork runs (see README "Teamwork").
+  "teamwork": {
+    "maxParallel": 4,         // workers at the same time
+    "maxTasks": 12,           // tasks the Orchestrator may split a goal into
+    "workerAttempts": 2,      // tries per task
+    "verifyRounds": 2,        // fix rounds per milestone after the Critic and Challenger find issues
+    "replans": 2,
+    "auditRounds": 2,
+    "challenger": "milestone",   // or "off"
+    "waitMinutes": 10,        // how long one status call waits for news
+    "maxTokens": 0,           // stop starting work after this many tokens (0: no limit)
+    "boardWaitSeconds": 120,  // longest a worker sleeps on the board per wait
+    "dir": ""                 // where run folders go (default: <taskDir>/teamwork)
   },
 
   // "manager" sets the model of the three front agents (build-manager, plan-manager,
@@ -47,15 +64,12 @@
   // Start new sessions in build-manager.
   "defaultAgent": false,
 
-  // Analyst and Developer may have the Operator run something mid-task (web search, API call, script output).
-  "operatorCalls": true,
-
   // Plan and research documents. output: relative to the project ({task} = task name).
   // instructions: replaces the built-in document standard (text or file), e.g. "make plans
-  // verbose; always weigh alternatives". The Planner writes to it; Architect reviews against it.
+  // verbose; always weigh alternatives". The Architect writes to it; Principal reviews against it.
   "workflows": {
     // Plan and non-trivial code tasks: what-document first (instructions), then the change plan (howInstructions).
-    "code": { "confirmBrief": false },                       // show Analyst's concept brief before the what-document
+    "code": { "confirmBrief": false },                       // show Lead's concept brief before the what-document
     "plan": { "output": "docs/{task}.md", "instructions": "", "howInstructions": "", "confirmBrief": true },
     "research": {
       "output": "docs/{task}.md", "instructions": "",
@@ -69,17 +83,16 @@
     "taskAgentCalls": 100,   // all agent calls per task: a runaway guard
     "developerRounds": 2,
     "planFailures": 2,
-    "architectAdvice": 1,
-    "architectReviews": 2,   // reviews of a plan or document you can ask Architect for, per task
+    "principalAdvice": 1,
+    "principalReviews": 2,   // reviews of a plan or document you can ask Principal for, per task
     "escalateAfterComments": [3, 5],   // your comment rounds on one draft after which the next adviser up advises the writer
     "needInfoPerTask": 6,
-    "analystSearchRounds": 3,   // rounds of search queries Analyst may hand to the Intern before each report
+    "leadSearchRounds": 3,   // rounds of search queries Lead may hand to the Intern before each report
     "questionsPerTask": 4,
-    "consultsPerStep": 2,     // questions Developer may ask the Planner mid-step (not failed attempts)
-    "consultsPerBrief": 3,    // questions Analyst may ask the Planner while writing one brief
-    "consultsPerSession": 6,  // questions one pair session with the Planner takes before a fresh one starts
-    "runsPerTask": 6,         // Operator runs Analyst and Developer may ask for per task (not failed attempts)
-    "toolCalls": { "analyst": 15, "planner": 25, "intern": 100, "developer": 150, "reviewer": 30, "architect": 20, "operator": 30 },
+    "consultsPerStep": 2,     // questions Developer may ask the Architect mid-step (not failed attempts)
+    "consultsPerBrief": 3,    // questions Lead may ask the Architect while writing one brief
+    "consultsPerSession": 6,  // questions one pair session with the Architect takes before a fresh one starts
+    "toolCalls": { "lead": 15, "architect": 25, "intern": 100, "developer": 150, "reviewer": 30, "principal": 20 },
     "callMinutes": { "default": 30, "developer": 240 },
     "stallMinutes": 15
   },
