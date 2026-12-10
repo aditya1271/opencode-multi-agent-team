@@ -115,7 +115,7 @@ export interface Config {
    */
   workflows: {
     code: { confirmBrief: boolean }
-    plan: { output: string; instructions: string; howInstructions: string; confirmBrief: boolean }
+    plan: { output: string; instructions: string; howInstructions: string; confirmBrief: boolean; blocks?: boolean }
     research: { output: string; instructions: string; confirmBrief: boolean; internRounds: { quick: number; breadth: number; depth: number } }
   }
   /** The project's build and test commands. When both are empty, whenMissing decides. */

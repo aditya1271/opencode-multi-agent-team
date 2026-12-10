@@ -1,4 +1,5 @@
 import type { WorkerRole } from "./config.ts"
+import type { Block, FillMap } from "./blocks.ts"
 import type { SectionEdit } from "./sections.ts"
 import type { Board, Post } from "./board.ts"
 import type { Mode, TaskState } from "./state.ts"
@@ -22,6 +23,22 @@ export interface Report {
   addressed?: string
   /** A scoped revision: only the sections that change. */
   sections?: SectionEdit[]
+  /** Source data for a document rendered from checked blocks. */
+  blocks?: { title: string; layout: Block[]; fill: FillMap }
+}
+
+/** Input to report; block documents are collected over two calls before becoming a Report. */
+export interface ReportInput extends Omit<Report, "content" | "blocks"> {
+  content?: string
+  title?: string
+  layout?: Block[]
+  fill?: FillMap
+}
+
+export interface BlockDraft {
+  title: string
+  layout: Block[]
+  fill: FillMap
 }
 
 export interface ShellRun {
@@ -44,6 +61,8 @@ export interface SessionRun {
   tools: Partial<Record<ToolKind, number>>
   prompts: number
   report?: Report
+  /** In-progress two-call block document; valid fills survive a refusal. */
+  blockDraft?: BlockDraft
   lastActivity: number
   /** Tool calls started and not finished, including ones waiting for a permission reply. */
   inFlight: number

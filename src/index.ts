@@ -8,7 +8,7 @@ import { registerFallback } from "./fallback.ts"
 import { boardAction, registerGuards, type BoardInput } from "./guards.ts"
 import { acceptReport, REPORT_DESCRIPTION, REPORT_INPUT } from "./report.ts"
 import { TeamStats, type ReviewReply, type ReviewSave } from "./rpc.ts"
-import type { Report } from "./runtime.ts"
+import type { ReportInput } from "./runtime.ts"
 import { MODE_COMMANDS, Team, TEAM_DESCRIPTION, TEAM_SCHEMA, type TeamInput } from "./team.ts"
 import { Teamwork, TEAMWORK_DESCRIPTION, TEAMWORK_SCHEMA, type TeamworkInput } from "./teamwork.ts"
 
@@ -107,7 +107,7 @@ export default Plugin.define({
         input: REPORT_INPUT,
         options: { codemode: false },
         execute: async (input, context) => {
-          const reply = acceptReport(config, context.sessionID, input as Report)
+          const reply = acceptReport(config, context.sessionID, input as ReportInput)
           return { content: reply }
         },
       })

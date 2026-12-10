@@ -1,8 +1,9 @@
 // What the agents and the manager are told: per-mode hand-off prompts and the team tool's results.
 import path from "node:path"
 import { workflowInstructions } from "./agents.ts"
+import { FILL_HELP } from "./blocks.ts"
 import type { Config } from "./config.ts"
-import { allowedStatuses, needInfoLimit } from "./report.ts"
+import { allowedStatuses, blocksActive, needInfoLimit } from "./report.ts"
 import { annotate, ensureIndex, idRanges, missingSummaries, oneLine, sectionBody, shortView, shownTitle, split, userView, walkIds, type Section, type SectionIndex } from "./sections.ts"
 import { answerFiles, answersName, autoDecides, briefName, consultsUsed, draftIsDoc, isDocWorkflow, MODE_ROLE, readTaskFile, type Pending, type TaskState } from "./state.ts"
 import { report as usageReport } from "./usage.ts"
@@ -545,15 +546,20 @@ function architectHandoff(config: Config, task: TaskState): string {
       fileBlock(task, "existing.md"),
       `<standard>\n${workflowInstructions(config, "research")}\n</standard>`,
     )
-  if (draftIsDoc(task))
+  if (draftIsDoc(task)) {
+    const blocks = blocksActive(config, "architect", task)
     return join(
       "Stage: WHAT. Write the what-document: what the feature does, as a process, independent of code. The change plan comes after the user approves it.",
       ask,
-      `Report DOC with the whole document in \`content\` (markdown)${task.output ? `; the plugin saves it to ${task.output}` : ""}. \`summary\`: the first line says what the user decides by approving ("Approving this settles …").`,
+      blocks
+        ? `Report DOC in two calls. First send the document title and checked block layout (no markdown content); the plugin will then ask for the fills. Send \`fill\` for the requested block paths; after a refusal, send only the paths it asks for. The plugin renders and saves the document${task.output ? ` to ${task.output}` : ""}. \`summary\`: the first line says what the user decides by approving ("Approving this settles …").`
+        : `Report DOC with the whole document in \`content\` (markdown)${task.output ? `; the plugin saves it to ${task.output}` : ""}. \`summary\`: the first line says what the user decides by approving ("Approving this settles …").`,
+      blocks && FILL_HELP,
       readTaskFile(task, "existing.md") && "That file already exists (below): keep it and change only what the request asks for.",
       fileBlock(task, "existing.md"),
       `<standard>\n${workflowInstructions(config, "what")}\n</standard>`,
     )
+  }
   const plan = task.workflow === "plan"
   return join(
     `Stage: HOW. Write the change plan${task.doc ? " for the approved what-document" : ""}. Developer carries it out step by step${plan ? " once the user chooses [Implement it]; nobody edits files before that" : " once the user approves it"}.`,

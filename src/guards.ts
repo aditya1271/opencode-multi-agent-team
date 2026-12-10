@@ -7,7 +7,7 @@ import { matchesAny } from "./match.ts"
 import { buildPatterns, ROLES, type Config, type Role } from "./config.ts"
 import { formatPosts, type Post } from "./board.ts"
 import { normalizePath, ownsFile } from "./graph.ts"
-import { allowedStatuses, reportSchema } from "./report.ts"
+import { allowedStatuses, blocksActive, reportSchema } from "./report.ts"
 import { counter, runs, touch, type SessionRun, type ToolKind } from "./runtime.ts"
 import { nextLogPath, save, type TaskState } from "./state.ts"
 
@@ -201,7 +201,7 @@ export async function registerGuards(ctx: Context, config: Config) {
     const report = event.tools.report
     if (report) {
       const statuses = allowedStatuses(config, run.mode, run.task)
-      event.tools.report = { ...report, input: reportSchema(run.mode, statuses, run.task) as never }
+      event.tools.report = { ...report, input: reportSchema(run.mode, statuses, run.task, blocksActive(config, run.role, run.task)) as never }
     }
   })
 

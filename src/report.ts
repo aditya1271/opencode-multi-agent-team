@@ -1,7 +1,8 @@
 import type { Config } from "./config.ts"
+import { FILL_HELP, fillProblems, layoutProblems, paths, renderDoc, type Block, type Fill } from "./blocks.ts"
 import { parseGraph } from "./graph.ts"
 import { commandParts } from "./match.ts"
-import { runs, type Report, type ShellRun } from "./runtime.ts"
+import { runs, type Report, type ReportInput, type SessionRun, type ShellRun } from "./runtime.ts"
 import { checkEdits, missingRecommendations, missingSummaries, shownTitle, splice, split } from "./sections.ts"
 import { consultSide, consultsUsed, draftIsDoc, isDocWorkflow, isScopedWriter, readTaskFile, scopedFile, type Mode, type TaskState } from "./state.ts"
 
@@ -69,6 +70,10 @@ export function needInfoLimit(config: Config, task: TaskState): number {
   return config.limits.needInfoPerTask
 }
 
+/** Structured blocks are opt-in for the Plan workflow's what-document only. */
+export const blocksActive = (config: Config, role: string, task: TaskState | undefined) =>
+  config.workflows.plan.blocks === true && role === "architect" && task?.workflow === "plan" && task.stage === "what" && !isScopedWriter("architect", task)
+
 /** Why a DONE doesn't hold: the check command wasn't run in this call, or its real exit code wasn't 0. */
 export function checkProblem(checkCommand: string, shells: ShellRun[]): string | undefined {
   const norm = (s: string) => s.replace(/\s+/g, " ").trim()
@@ -109,7 +114,7 @@ export function allowedStatuses(config: Config, mode: Mode, task?: TaskState): s
   return list
 }
 
-export function reportSchema(mode: Mode, statuses: string[], task?: TaskState) {
+export function reportSchema(mode: Mode, statuses: string[], task?: TaskState, blocks = false) {
   const properties: Record<string, unknown> = {
     status: { type: "string", enum: statuses },
     summary: { type: "string", description: "At most 5 lines, shown to the user." },
@@ -146,7 +151,13 @@ export function reportSchema(mode: Mode, statuses: string[], task?: TaskState) {
     properties.graph = { type: "object", description: "Required for GRAPH: { summary, tasks: [{ id, title, goal, files, deps, milestone, acceptance }], milestones: [{ id, title, verify }] }." }
   if (GATES.includes(mode))
     properties.items = { type: "array", items: { type: "string" }, description: "Required for ISSUES: one problem per item, each starting with `<task id>: `." }
-  return { type: "object", properties, required: ["status", "summary", "content"], additionalProperties: false }
+  const blockDoc = blocks && mode === "architect" && statuses.includes("DOC")
+  if (blockDoc) {
+    properties.title = { type: "string", description: "DOC: the what-document title." }
+    properties.layout = { type: "array", items: { type: "object" }, description: "DOC, first call: the checked tree of blocks." }
+    properties.fill = { type: "object", description: "DOC, second call: fills by block path; after a refusal send only requested paths." }
+  }
+  return { type: "object", properties, required: blockDoc ? ["status", "summary"] : ["status", "summary", "content"], additionalProperties: false }
 }
 
 /** Registered schema: accepts every field. Each agent sees a narrowed schema (context hook), and acceptReport validates. */
@@ -166,8 +177,11 @@ export const REPORT_INPUT = {
     addressed: { type: "string" },
     sections: { type: "array", items: SECTION_EDIT },
     graph: { type: "object" },
+    title: { type: "string" },
+    layout: { type: "array", items: { type: "object" } },
+    fill: { type: "object" },
   },
-  required: ["status", "summary", "content"],
+  required: ["status", "summary"],
 }
 
 export const REPORT_DESCRIPTION =
@@ -178,10 +192,10 @@ export const REPORT_DESCRIPTION =
  * with its "Concept brief" or "Research brief" heading (how-stage briefs aren't shown to the user). A scoped revision
  * is checked as merged into the previous version.
  */
-function recommendProblem(role: string, input: Report, task: TaskState | undefined, scoped: boolean): string | undefined {
+function recommendProblem(role: string, input: ReportInput, task: TaskState | undefined, scoped: boolean): string | undefined {
   const lead = role === "lead" && input.status === "ESCALATE"
   if (!lead && !(role === "architect" && (input.status === "DOC" || input.status === "PLAN"))) return undefined
-  let text = input.content
+  let text = input.content ?? ""
   // A scoped revision answers only for the sections it returns: the others it may not touch.
   let returned: Set<string> | undefined
   if (scoped && task?.sections && input.sections?.length) {
@@ -210,19 +224,78 @@ function recommendProblem(role: string, input: Report, task: TaskState | undefin
     .join(" ")
 }
 
+/** Collects and validates the layout and fills before accepting a structured what-document. */
+function blockReport(config: Config, run: SessionRun, input: ReportInput): string | undefined {
+  if (!run.task || !blocksActive(config, run.role, run.task) || input.status !== "DOC") return undefined
+
+  if (!run.blockDraft) {
+    if (!Array.isArray(input.layout)) throw new Error("Send `layout` first: the tree of blocks, with status DOC. The plugin asks for the fill after it.")
+    const problems = layoutProblems(input.layout)
+    if (problems.length) throw new Error(`The layout is not accepted. Send \`layout\` again, whole, with these fixed:\n${problems.map((p) => `- ${p}`).join("\n")}`)
+    if (typeof input.title !== "string" || !input.title.trim()) throw new Error("Send `title` with the layout.")
+    run.blockDraft = { title: input.title.trim(), layout: input.layout as Block[], fill: {} }
+  } else if (input.layout !== undefined) {
+    throw new Error("The layout is already accepted. Send fills for the listed block paths.")
+  }
+
+  const draft = run.blockDraft
+  if (input.title?.trim()) draft.title = input.title.trim()
+  if (input.fill === undefined || typeof input.fill !== "object" || Array.isArray(input.fill))
+    return `Layout accepted. Call \`report\` again with status DOC, \`summary\` and \`fill\`: one entry for every block below, by its path.\n${paths(draft.layout).map(({ path, block }) => `${path} ${block.kind} "${block.title}": ${block.intent}`).join("\n")}\n\n${FILL_HELP}`
+
+  const known = new Set(paths(draft.layout).map((entry) => entry.path))
+  const supplied = Object.entries(input.fill)
+  if (!supplied.length) throw new Error("Send at least one block fill.")
+  const inputProblems: string[] = []
+  for (const [key, value] of supplied) {
+    if (!known.has(key)) {
+      inputProblems.push(`${key}: no such block in your layout.`)
+      continue
+    }
+    const blockProblems = fillProblems(draft.layout, { [key]: value as Fill }).filter((p) => p.startsWith(`${key} `) || p.startsWith(`${key}:`))
+    if (blockProblems.length) {
+      delete draft.fill[key]
+      inputProblems.push(...blockProblems)
+    } else draft.fill[key] = value as Fill
+  }
+
+  const problems = [...new Set([...inputProblems, ...fillProblems(draft.layout, draft.fill)])]
+  if (problems.length) {
+    const needed = new Set(problems.map((p) => /^(\d+(?:\.\d+)*)(?:\s|:)/.exec(p)?.[1]).filter((p): p is string => !!p))
+    const request = paths(draft.layout)
+      .filter(({ path }) => needed.has(path))
+      .map(({ path, block }) => `${path} ${block.kind} "${block.title}": ${block.intent}`)
+    throw new Error(`The fill is kept, so send \`fill\` again with only the blocks below, each whole:\n${request.join("\n")}\n${problems.map((p) => `- ${p}`).join("\n")}`)
+  }
+  if (typeof input.summary !== "string" || !input.summary.trim()) throw new Error("Send `summary` with the fill: at most 5 lines; the first says what the user decides by approving.")
+  run.report = {
+    status: input.status,
+    summary: input.summary.split("\n").slice(0, 5).join("\n"),
+    content: renderDoc(draft.title, draft.layout, draft.fill),
+    blocks: { title: draft.title, layout: draft.layout, fill: draft.fill },
+  }
+  run.blockDraft = undefined
+  return "Document accepted. You are done; reply with the single word: done."
+}
+
 /** Validates and stores the report for the session. Throws a message the model sees. */
-export function acceptReport(config: Config, sessionID: string, input: Report): string {
+export function acceptReport(config: Config, sessionID: string, input: ReportInput): string {
   const run = runs.get(sessionID)
   if (!run) throw new Error("report is only for team agents running a task.")
   const statuses = allowedStatuses(config, run.mode, run.task)
   if (!statuses.includes(input.status)) throw new Error(`Invalid status "${input.status}". Allowed now: ${statuses.join(", ")}.`)
+  if (blocksActive(config, run.role, run.task) && input.status === "DOC") {
+    const reply = blockReport(config, run, input)
+    if (reply !== undefined) return reply
+  }
   if (typeof input.summary !== "string" || typeof input.content !== "string") throw new Error("summary and content are required.")
+  const content = input.content
   if ((input.status === "QUESTIONS" || input.status === "ASK" || input.status === "CONSULT") && !input.questions?.length) throw new Error(`${input.status} needs a non-empty questions list.`)
-  if (input.status === "CONSULT" && !EVIDENCE.test(input.content))
+  if (input.status === "CONSULT" && !EVIDENCE.test(content))
     throw new Error("CONSULT needs the evidence in content: the Architect has no file access. Quote the code (`path:line` and the lines, in a code block) and the exact output or facts the question rests on.")
   if (input.status === "ESCALATE" && needsWhat(run.mode, run.task)) {
     if (input.what !== "settled" && input.what !== "open") throw new Error('ESCALATE needs what: "settled" or "open".')
-    if (input.what === "settled" && !/^#+\s*Why the behaviour is settled/im.test(input.content))
+    if (input.what === "settled" && !/^#+\s*Why the behaviour is settled/im.test(content))
       throw new Error('what "settled" needs a "## Why the behaviour is settled" section at the top of content.')
   }
   if (input.status === "ADVICE" && ADVICE_MODES.includes(run.mode) && !input.items?.length) throw new Error("ADVICE needs a non-empty items list.")
@@ -241,12 +314,12 @@ export function acceptReport(config: Config, sessionID: string, input: Report): 
   const recommendErr = recommendProblem(run.role, input, task, !whole && isScopedWriter(run.mode, task))
   if (recommendErr) throw new Error(recommendErr)
   if (run.mode === "lead_answer") {
-    const missing = (run.task?.pending?.ids ?? []).filter((id) => !new RegExp(`\\b${id}\\b`).test(input.content))
+    const missing = (run.task?.pending?.ids ?? []).filter((id) => !new RegExp(`\\b${id}\\b`).test(content))
     if (missing.length) throw new Error(`Answer every question by its id; missing: ${missing.join(", ")}.`)
   }
   if (input.status === "STEP") {
     if (input.risk !== "yes" && input.risk !== "no") throw new Error('STEP needs risk: "yes" or "no".')
-    const { head, sections } = split(input.content.trim(), true)
+    const { head, sections } = split(content.trim(), true)
     if (head.trim() || !sections.length || sections.length > 2 || sections.some((s) => !s.step || !STEP_LINE.test(s.text.split("\n")[0]!)))
       throw new Error(
         "STEP content is only the step(s) that replace the blocked one: one step, or two when a new step must come first. Each starts with `N. **Title**: <what the step achieves>`, the details on the next lines. Nothing before the first step.",
@@ -259,10 +332,10 @@ export function acceptReport(config: Config, sessionID: string, input: Report): 
   if (input.status === "ESCALATE" && run.mode === "lead" && run.task?.workflow === "research" && !run.task.revising && !["quick", "breadth", "depth"].includes(input.depth ?? ""))
     throw new Error('ESCALATE needs depth: "quick", "breadth" or "depth".')
   if (input.status === "GRAPH") {
-    const parsed = parseGraph(input.graph ? JSON.stringify(input.graph) : input.content, run.root ?? "", { maxTasks: run.maxTasks ?? 12, known: run.known })
+    const parsed = parseGraph(input.graph ? JSON.stringify(input.graph) : content, run.root ?? "", { maxTasks: run.maxTasks ?? 12, known: run.known })
     if (!parsed.graph) throw new Error(`The graph is not valid:\n- ${parsed.errors.join("\n- ")}\nFix these and report GRAPH again.`)
     if (run.report) return "Already reported. Stop now."
-    run.report = { ...input, graph: parsed.graph, summary: input.summary.split("\n").slice(0, 5).join("\n") }
+    run.report = { ...input, content, graph: parsed.graph, summary: input.summary.split("\n").slice(0, 5).join("\n") }
     return "Graph accepted. You are done; reply with the single word: done."
   }
   if (GATES.includes(run.mode)) {
@@ -290,6 +363,6 @@ export function acceptReport(config: Config, sessionID: string, input: Report): 
           : `DONE not accepted: ${why}. Run the check command now, in this call, then report DONE if it exits 0, otherwise FAILED.`,
       )
   }
-  run.report = { ...input, summary: input.summary.split("\n").slice(0, 5).join("\n") }
+  run.report = { ...input, content, summary: input.summary.split("\n").slice(0, 5).join("\n") }
   return "Report received. You are done; reply with the single word: done."
 }
