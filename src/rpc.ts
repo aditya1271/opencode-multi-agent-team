@@ -58,6 +58,56 @@ const progress = {
   additionalProperties: false,
 } as const
 
+const str = { type: "string" } as const
+const num = { type: "number" } as const
+const strs = { type: "array", items: str } as const
+
+const teamwork = {
+  type: "object",
+  properties: {
+    title: str,
+    phase: str,
+    integrity: str,
+    active: { type: "boolean" },
+    note: str,
+    tokens: num,
+    budget: num,
+    replans: num,
+    replanLimit: num,
+    done: num,
+    total: num,
+    tasks: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { id: str, state: { type: "string", enum: ["pending", "running", "done", "failed", "blocked"] }, fixing: { type: "boolean" }, after: strs },
+        required: ["id", "state", "fixing", "after"],
+        additionalProperties: false,
+      },
+    },
+    gates: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { id: str, state: { type: "string", enum: ["waiting", "review", "verified", "failed"] }, round: num },
+        required: ["id", "state", "round"],
+        additionalProperties: false,
+      },
+    },
+    posts: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { n: num, from: str, to: strs, text: str },
+        required: ["n", "from", "to", "text"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["title", "phase", "integrity", "active", "tokens", "budget", "replans", "replanLimit", "done", "total", "tasks", "gates", "posts"],
+  additionalProperties: false,
+} as const
+
 /** Sidebar data: per-agent usage of the session's current task, and totals over the whole session. */
 export const TeamStats = Rpc.define({
   id: "multi-agent-team",
@@ -91,27 +141,6 @@ export const TeamStats = Rpc.define({
             required: ["title", "done", "total"],
             additionalProperties: false,
           },
-          calls: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                role: { type: "string" },
-                n: { type: "number" },
-                resumed: { type: "boolean" },
-                of: { type: "number" },
-                depth: { type: "number" },
-                ask: { type: "string" },
-                state: { type: "string", enum: ["running", "done", "failed", "cut"] },
-                secs: { type: "number" },
-                model: { type: "string" },
-                result: { type: "string" },
-                notes: { type: "array", items: { type: "string" } },
-              },
-              required: ["n", "resumed", "role", "depth", "ask", "state", "secs", "notes"],
-              additionalProperties: false,
-            },
-          },
           models: {
             type: "array",
             items: {
@@ -121,6 +150,7 @@ export const TeamStats = Rpc.define({
               additionalProperties: false,
             },
           },
+          teamwork,
           session: {
             type: "object",
             properties: { tasks: { type: "number" }, questions: { type: "number" }, total },
@@ -190,32 +220,6 @@ export const TeamStats = Rpc.define({
         additionalProperties: false,
       },
     },
-    /** A TUI takes the text that waits for the user's choice (Send, Edit, Cancel); empty when none waits or another TUI took it. */
-    confirmClaim: {
-      input: sessionInput,
-      output: {
-        type: "object",
-        properties: {
-          offer: {
-            type: "object",
-            properties: { id: { type: "number" }, title: { type: "string" }, text: { type: "string" }, original: { type: "string" } },
-            required: ["id", "title", "text"],
-            additionalProperties: false,
-          },
-        },
-        additionalProperties: false,
-      },
-    },
-    /** The user's choice; text is their own version when they edited it. */
-    confirmDone: {
-      input: {
-        type: "object",
-        properties: { sessionID: { type: "string" }, id: { type: "number" }, send: { type: "boolean" }, text: { type: "string" } },
-        required: ["sessionID", "id", "send"],
-        additionalProperties: false,
-      },
-      output: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"], additionalProperties: false },
-    },
     /** The user closed the review dialog before the end: their progress is kept for the next open. */
     reviewSave: {
       input: {
@@ -236,9 +240,6 @@ export const TeamStats = Rpc.define({
     changed: { schema: sessionInput },
     /** A draft waits for review in this session: a TUI showing it opens the dialog. */
     review: { schema: sessionInput },
-    /** A text waits for the user's choice in this session, or no longer does (the run was stopped). */
-    confirm: { schema: sessionInput },
-    unconfirm: { schema: sessionInput },
   },
 })
 
@@ -299,12 +300,33 @@ export const compact = (n: number) =>
 export const line = (mark: string, name: string, calls: number | string, prompts: number | string, tools: number | string, tokens: string, pct: string) =>
   mark + name.padEnd(9).slice(0, 9) + String(calls).padStart(4) + String(prompts).padStart(5) + String(tools).padStart(5) + tokens.padStart(6) + pct.padStart(5)
 
+/** The run of a teamwork session: what the sidebar shows. */
+export interface TeamworkView {
+  title: string
+  phase: string
+  integrity: string
+  /** Workers are being driven now (false after a restart, until resume). */
+  active: boolean
+  note?: string
+  tokens: number
+  /** Token budget; 0 means none. */
+  budget: number
+  replans: number
+  replanLimit: number
+  done: number
+  total: number
+  tasks: { id: string; state: "pending" | "running" | "done" | "failed" | "blocked"; fixing: boolean; /** Unfinished dependencies. */ after: string[] }[]
+  gates: { id: string; state: "waiting" | "review" | "verified" | "failed"; round: number }[]
+  posts: { n: number; from: string; to: string[]; text: string }[]
+}
+
+
 export interface SidebarStats {
+  /** The teamwork run of this session, when it has one. */
+  teamwork?: TeamworkView
   task?: { id: string; workflow: string; phase: string; attempts: number; attemptLimit: number; rows: StatsRow[] }
   /** A review waits in the dialog: done of total sections gone through. */
   review?: { title: string; done: number; total: number }
-  /** The latest agent calls as a tree: who was asked what, how it went, what was off. */
-  calls?: { n: number; resumed: boolean; of?: number; role: string; depth: number; ask: string; state: "running" | "done" | "failed" | "cut"; secs: number; model?: string; result?: string; notes: string[] }[]
   /** Each role's configured models, main first. */
   models: { role: string; models: string[] }[]
   session: { tasks: number; questions: number; total: { calls: number; prompts: number; tools: number; tokens: number } }

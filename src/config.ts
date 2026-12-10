@@ -3,9 +3,10 @@ import { homedir } from "node:os"
 import path from "node:path"
 import { migrateNames } from "./state.ts"
 
-export const ROLES = ["manager", "analyst", "planner", "intern", "developer", "reviewer", "architect", "operator"] as const
+export const ROLES = ["manager", "lead", "architect", "intern", "developer", "reviewer", "principal", "sentinel", "orchestrator", "worker", "critic", "challenger", "auditor"] as const
 export type Role = (typeof ROLES)[number]
-export type WorkerRole = Exclude<Role, "manager">
+export const TEAMWORK_ROLES: readonly Role[] = ["sentinel", "orchestrator", "worker", "critic", "challenger", "auditor"]
+export type WorkerRole = Exclude<Role, "manager" | "sentinel">
 
 export interface ModelRef {
   providerID: string
@@ -13,33 +14,9 @@ export interface ModelRef {
   variant?: string
 }
 
-/** Model tiers: the user names models per tier once; each role uses its default tier unless agents.<role>.tier or .model says otherwise. */
-export const TIERS = ["cheap", "normal", "good", "expensive"] as const
-export type Tier = (typeof TIERS)[number]
-
-export interface TierConfig {
-  model?: string | string[]
-  variant?: string
-}
-
-export const DEFAULT_TIERS: Record<Role, Tier> = {
-  manager: "cheap",
-  analyst: "normal",
-  planner: "good",
-  intern: "cheap",
-  developer: "normal",
-  reviewer: "good",
-  architect: "expensive",
-  operator: "cheap",
-}
-
 export interface AgentConfig {
-  /** Wins over the tier. */
   model?: string | string[]
-  /** Wins over the tier's variant. */
   variant?: string
-  /** The tier whose models the role uses when it has no model of its own (default: DEFAULT_TIERS). */
-  tier?: Tier
   /** Skills the agent loads first. */
   skills?: string[]
   /** MCP servers, used through Code Mode (`execute`). */
@@ -57,8 +34,19 @@ export interface AgentConfig {
 /** The three front agents share agents.manager (model, permissions); each can have its own polishing instructions. */
 export type FrontAgent = "build-manager" | "plan-manager" | "research-manager"
 
+export type Tier = "high" | "mid" | "low"
+
+/** Model health and tiers (see ROUTING.md). A config without `routing` keeps the defaults below. */
+export interface RoutingConfig {
+  /** How long a failed model (or provider group) is skipped. 0 turns health tracking off. */
+  cooldownMinutes: number
+  /** Provider groups: name -> provider id patterns (a trailing `*` matches any ending). Two failing models of one group bench the group. */
+  groups: Record<string, string[]>
+  /** Reasoning tier per role: a role never falls to a lower tier. */
+  tiers: Partial<Record<Role, Tier>>
+}
+
 export interface Config {
-  tiers: Partial<Record<Tier, TierConfig>>
   agents: Partial<Record<Role, AgentConfig>> & Partial<Record<FrontAgent, Pick<AgentConfig, "instructions" | "append">>>
   polish: "on" | "off"
   /** Mode for new tasks unless the user asks otherwise: off (interactive), polished, safe or full auto. */
@@ -67,47 +55,67 @@ export interface Config {
   reviewStyle: "ask" | "all" | "sections"
   agentPrefix: string
   defaultAgent: boolean
-  /** Analyst and Developer may have the Operator run something for them mid-task (status RUN). */
-  operatorCalls: boolean
   limits: {
-    /** Failed tries per task before the team stops and asks: a failed Developer step, a review sending work back, Architect requesting changes, an agent call that broke. */
+    /** Failed tries per task before the team stops and asks: a failed Developer step, a review sending work back, Principal requesting changes, an agent call that broke. */
     taskAttempts: number
     /** Agent calls per task, failed or not: a runaway guard. */
     taskAgentCalls: number
     developerRounds: number
     planFailures: number
-    architectAdvice: number
-    /** The user's comment rounds on one brief or document after which the next adviser up is consulted (Planner, then Architect). */
+    principalAdvice: number
+    /** The user's comment rounds on one brief or document after which the next adviser up is consulted (Architect, then Principal). */
     escalateAfterComments: number[]
-    /** Architect reviews of a plan or document the user can ask for per task. */
-    architectReviews: number
+    /** Principal reviews of a plan or document the user can ask for per task. */
+    principalReviews: number
     needInfoPerTask: number
-    /** Rounds of questions the Planner may ask before each draft (within needInfoPerTask). */
-    askRoundsPerDraft: number
-    /** Rounds of search queries Analyst may hand to the Intern before each report. */
-    analystSearchRounds: number
+    /** Rounds of search queries Lead may hand to the Intern before each report. */
+    leadSearchRounds: number
     questionsPerTask: number
-    /** Questions Developer may ask the Planner per plan step, and Analyst per brief (status CONSULT). */
+    /** Questions Developer may ask the Architect per plan step, and Lead per brief (status CONSULT). */
     consultsPerStep: number
     consultsPerBrief: number
-    /** Questions one pair session with the Planner takes before the next starts fresh. */
+    /** Questions one pair session with the Architect takes before the next starts fresh. */
     consultsPerSession: number
-    /** Operator runs Analyst and Developer may ask for per task (status RUN). */
-    runsPerTask: number
     toolCalls: Record<WorkerRole, number>
     callMinutes: { default: number; developer: number }
     stallMinutes: number
     modelRetryWaits: number
   }
   review: { minFiles: number }
+  routing: RoutingConfig
+  /** Teamwork: parallel workers with exclusive file ownership, a shared board and verification gates. */
+  teamwork: {
+    /** Workers running at the same time. */
+    maxParallel: number
+    /** Most tasks the Orchestrator may split a goal into. */
+    maxTasks: number
+    /** Tries for one task before it is marked failed. */
+    workerAttempts: number
+    /** Fix rounds per milestone: each sends the Critic's and Challenger's issues back to the workers that wrote the code. */
+    verifyRounds: number
+    /** Times the Orchestrator may re-plan the rest of the work after workers got blocked or failed. */
+    replans: number
+    /** Rounds of the final Success Auditor. */
+    auditRounds: number
+    /** Challenger (adversarial tests) at each milestone gate. */
+    challenger: "milestone" | "off"
+    /** How long one `run` call waits before it reports progress (the team keeps working in the background). */
+    waitMinutes: number
+    /** Stop starting new work after this many tokens (0: no limit). */
+    maxTokens: number
+    /** Longest a worker sleeps on the board for an answer, in one call. */
+    boardWaitSeconds: number
+    /** Where the run folders go (default: `teamwork` inside taskDir). */
+    dir: string
+  }
   /**
    * `output` is relative to the project ({task} = the task name). `instructions` / `howInstructions` replace the built-in
    * standards (inline text or a file): the what-document and how-document standards apply to code tasks too.
-   * `confirmBrief`: the user sees Analyst's brief before the Planner writes.
+   * `confirmBrief`: the user sees Lead's brief before the Architect writes.
    */
   workflows: {
     code: { confirmBrief: boolean }
-    plan: { output: string; instructions: string; howInstructions: string; confirmBrief: boolean; blocks: boolean }
+    plan: { output: string; instructions: string; howInstructions: string; confirmBrief: boolean; blocks?: boolean }
     research: { output: string; instructions: string; confirmBrief: boolean; internRounds: { quick: number; breadth: number; depth: number } }
   }
   /** The project's build and test commands. When both are empty, whenMissing decides. */
@@ -119,39 +127,45 @@ export interface Config {
 }
 
 export const DEFAULTS: Config = {
-  tiers: {},
   agents: {},
   polish: "on",
   auto: "off",
   reviewStyle: "ask",
   agentPrefix: "team-",
   defaultAgent: false,
-  operatorCalls: true,
   limits: {
     taskAttempts: 10,
     taskAgentCalls: 100,
     developerRounds: 2,
     planFailures: 2,
-    architectAdvice: 1,
+    principalAdvice: 1,
     escalateAfterComments: [3, 5],
-    architectReviews: 2,
+    principalReviews: 2,
     needInfoPerTask: 6,
-    askRoundsPerDraft: 2,
-    analystSearchRounds: 3,
+    leadSearchRounds: 3,
     questionsPerTask: 4,
     consultsPerStep: 2,
     consultsPerBrief: 3,
     consultsPerSession: 6,
-    runsPerTask: 6,
-    toolCalls: { analyst: 15, planner: 25, intern: 100, developer: 150, reviewer: 30, architect: 20, operator: 30 },
+    toolCalls: { lead: 15, architect: 25, intern: 100, developer: 150, reviewer: 30, principal: 20, orchestrator: 60, worker: 150, critic: 60, challenger: 100, auditor: 80 },
     callMinutes: { default: 30, developer: 240 },
     stallMinutes: 15,
     modelRetryWaits: 2,
   },
   review: { minFiles: 4 },
+  routing: {
+    cooldownMinutes: 10,
+    groups: { fuse: ["fuse-*"], siemens: ["siemens"], "siemens-llm": ["siemens-llm"], "github-copilot": ["github-copilot"] },
+    tiers: {
+      architect: "high", principal: "high", auditor: "high",
+      manager: "mid", sentinel: "mid", lead: "mid", developer: "mid", orchestrator: "mid", reviewer: "mid", critic: "mid", challenger: "mid",
+      worker: "low", intern: "low",
+    },
+  },
+  teamwork: { maxParallel: 4, maxTasks: 12, workerAttempts: 2, verifyRounds: 2, replans: 2, auditRounds: 2, challenger: "milestone", waitMinutes: 10, maxTokens: 0, boardWaitSeconds: 120, dir: "" },
   workflows: {
     code: { confirmBrief: false },
-    plan: { output: "docs/{task}.md", instructions: "", howInstructions: "", confirmBrief: true, blocks: false },
+    plan: { output: "docs/{task}.md", instructions: "", howInstructions: "", confirmBrief: true },
     research: { output: "docs/{task}.md", instructions: "", confirmBrief: true, internRounds: { quick: 1, breadth: 2, depth: 3 } },
   },
   checks: { build: "", test: "", whenMissing: "ask" },
@@ -205,7 +219,9 @@ export function stripJsonc(text: string): string {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v)
 
+/** Objects merge by key (so a user's `routing.groups` adds to the default groups); arrays and scalars are replaced. */
 export function merge<T>(base: T, over: unknown): T {
+  if (isObject(base) && over === null) return base // null never wipes a whole section
   if (!isObject(base) || !isObject(over)) return (over === undefined ? base : over) as T
   const out: Record<string, unknown> = { ...base }
   for (const [k, v] of Object.entries(over)) out[k] = k in out ? merge(out[k], v) : v
@@ -245,33 +261,25 @@ export function parseModel(spec: string, variant?: string): ModelRef {
   return ref
 }
 
-/** The tier a role uses when it has no model of its own. */
-export const tierOf = (config: Config, role: Role): Tier => config.agents[role]?.tier ?? DEFAULT_TIERS[role]
-
-/** Models for a role, main first: its own model, else its tier's. Empty when neither is configured. */
-export function modelsFor(config: Config, role: Role): ModelRef[] {
-  const entry = config.agents[role]
-  const source = entry?.model ? entry : config.tiers[tierOf(config, role)]
-  if (!source?.model) return []
-  const list = Array.isArray(source.model) ? source.model : [source.model]
-  return list.map((m) => parseModel(m, entry?.variant ?? source.variant))
+/** Teamwork roles use the models of the role they resemble until they get their own. */
+export const MODEL_FALLBACK: Partial<Record<Role, Role>> = {
+  sentinel: "manager",
+  orchestrator: "manager",
+  worker: "intern",
+  critic: "reviewer",
+  challenger: "developer",
+  auditor: "reviewer",
 }
 
-/**
- * The models to try in order when one fails or returns nothing: the role's own (main, backup),
- * then those of the tier one level down. The cheap tier has nothing below it.
- */
-export function fallbackModels(config: Config, role: Role): ModelRef[] {
-  const own = modelsFor(config, role)
-  const below = TIERS[TIERS.indexOf(tierOf(config, role)) - 1]
-  const lower = below && config.tiers[below]?.model ? [config.tiers[below]!.model].flat().map((m) => parseModel(m, config.tiers[below]!.variant)) : []
-  const seen = new Set<string>()
-  return [...own, ...lower].filter((m) => {
-    const key = `${m.providerID}/${m.id}`
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
+/** The reasoning tier of a role (mid when the config names none). */
+export const tierOf = (config: Config, role: Role): Tier => config.routing?.tiers?.[role] ?? DEFAULTS.routing.tiers[role] ?? "mid"
+
+/** Models for a role, main first. Empty when the user configured none. */
+export function modelsFor(config: Config, role: Role): ModelRef[] {
+  const entry = config.agents[role]?.model ? config.agents[role] : config.agents[MODEL_FALLBACK[role] ?? role]
+  if (!entry?.model) return []
+  const list = Array.isArray(entry.model) ? entry.model : [entry.model]
+  return list.map((m) => parseModel(m, entry.variant))
 }
 
 export const modelLabel = (m?: ModelRef) => (m ? `${m.providerID}/${m.id}${m.variant ? "#" + m.variant : ""}` : "?")

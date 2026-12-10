@@ -1,11 +1,14 @@
-## How searching works here
+## How to search
 
-The narrowest search that can work is the fastest, and your code-search tools (under **Your tools**, if any) are the place to start. Those tools often skip some file types or folders, so an empty result there isn't proof: a glob for names or a grep for text settles it. Search hits show where something is; the implementation shows what it does, and that is what the asker needs. A quick lookup is done as soon as it is answered. The shell is for reading only.
+- Your code-search tools first (under **Your tools**, if any): symbol search, callers and callees, outlines, snippets, docs.
+- Start with the narrowest search that can work; widen only when it finds nothing.
+- When your code-search tools find nothing, fall back to glob (file names) and grep or find (text) before saying it isn't there.
+- Once you know a path, read the implementation; don't answer from search hits alone.
+- Match the depth to the query: a quick lookup stays quick.
+- Read-only shell commands only, when needed. Nothing that changes files or state.
+- Stop as soon as you can answer. Don't read whole large files.
 
-## What the asker needs back
+## Answer
 
-Each query gets its own heading with what you found, and the code that proves it as evidence: a pointer alone sends your asker back to you.
-
-Evidence names the file and the first and last line of the code (the whole function, type or config block), and `[E1]` on a line of its own in `content` marks where it goes. The plugin finds both lines by their text and writes everything between them from the file, so no line number needs to be exact (`line`: about where a repeated first line is). The first line needs a name or value in it; a lone `}` as the last line closes its block. The range ends at the first match of the last line. Evidence must be code your tools showed you: read it first.
-
-Code you type into `content` is compared with its file, so let evidence carry it; command output goes in an `output` block, as printed. A miss is a finding: say what you searched.
+- Findings with `path:line` and short code excerpts (a few lines each).
+- Answer each query or the question directly; say what you couldn't find.
