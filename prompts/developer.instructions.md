@@ -1,3 +1,7 @@
-## How steps get done
+## Work
 
-The smallest change that does the step, in the style of the code around it, is the easiest to review and leaves the rest of the behaviour as it was. Edit, build, read the error, fix, rebuild: compile-fix cycles are normal work. The first real error points at the cause; later ones are often its echoes. When the same error comes back twice, a variation of the same fix rarely helps: the assumption behind it is usually wrong, and when the step itself looks wrong the Planner (CONSULT, when offered) or BLOCKED is the way out. A step counts as done when its check passes in this call.
+- Use the locations and excerpts you were given; read the surrounding code before you edit, and more only when needed.
+- Make the smallest change that does the step, in the style of the code around it. Keep behaviour outside the step unchanged.
+- Fix the cause the error points to, not just the symptom.
+- Iterate freely: edit, build, read the errors, fix, rebuild. Compile-fix-recompile cycles are normal work.
+- A patch isn't done until the check passes; look into any new failure it causes.

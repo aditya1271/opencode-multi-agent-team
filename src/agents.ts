@@ -15,13 +15,18 @@ const PROMPT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..",
 
 export const DESCRIPTIONS: Record<Role, string> = {
   manager: "Team: changes code (plans, edits, builds and tests through the team)",
-  analyst: "Team: sorts a request, searches the code, writes the brief",
-  planner: "Team: writes plans and documents",
+  lead: "Team: sorts a request, searches the code, writes the brief",
+  architect: "Team: writes plans and documents",
   intern: "Team: searches the code and answers code questions",
   developer: "Team: edits, builds and tests",
   reviewer: "Team: diagnoses failures and reviews finished work",
-  architect: "Team: reviews destructive plans and advises when stuck",
-  operator: "Team: runs commands, scripts and web requests for the user and returns the output",
+  principal: "Team: reviews destructive plans and advises when stuck",
+  sentinel: "Teamwork: scopes a big goal with you, then runs a parallel team of workers with verification gates",
+  orchestrator: "Teamwork: splits a goal into parallel tasks with exclusive file ownership",
+  worker: "Teamwork: implements one task on the files it owns",
+  critic: "Teamwork: independent code review of a milestone",
+  challenger: "Teamwork: stress-tests a milestone with adversarial tests",
+  auditor: "Teamwork: checks test evidence and the finished project against the request",
 }
 
 /** The front agents, one per workflow; they share the manager role (model, permissions, engine). */
@@ -33,7 +38,11 @@ export const FRONT_DESCRIPTIONS: Record<Workflow, string> = {
   research: "Team: researches the code and writes a findings report",
 }
 
-export const agentId = (config: Config, role: Role) => (role === "manager" ? FRONT_AGENTS.code : config.agentPrefix + role)
+/** The Teamwork front agent (Sentinel): the user talks to it, it runs the parallel team. */
+export const TEAMWORK_AGENT = "teamwork-manager"
+
+export const agentId = (config: Config, role: Role) =>
+  role === "manager" ? FRONT_AGENTS.code : role === "sentinel" ? TEAMWORK_AGENT : config.agentPrefix + role
 
 /** The workflow a front agent starts; "code" for anything else. */
 export const workflowOf = (agent: string | undefined): Workflow =>
@@ -66,36 +75,46 @@ function addonRules(config: Config, role: Role): Rule[] {
 /** Ordered rules; the last match wins. Everything not listed is denied. */
 export function permissionsFor(config: Config, role: Role): Rule[] {
   const base: Rule[] = [deny("*"), allow("external_directory")]
-  const readOnly = config.readOnlyCommands.map((c) => allow("shell", c))
   const readSearch = [allow("read"), allow("grep"), allow("glob")]
   const askList = [...ASK_COMMANDS, ...config.askCommands].map((c) => ask("shell", c))
   switch (role) {
     case "manager":
       return [deny("*"), allow("team"), allow("question")]
-    case "analyst":
-      // Read only: every search goes to the Intern (NEED_INFO), so search output never piles up in Analyst's long session.
-      return [...base, allow("read"), ...addonRules(config, role), allow("report")]
-    case "planner":
+    case "sentinel":
+      // Interviews the user (read-only look at the project), then hands everything to the teamwork tool.
+      return [deny("*"), allow("teamwork"), allow("question"), ...readSearch, allow("skill")]
+    case "orchestrator":
+      return [...base, ...readSearch, allow("skill"), allow("board"), allow("report")]
+    case "worker":
+    case "challenger":
+      // Edits are limited to the task's own files and its scratch folder by the plugin (guards.ts).
+      return [...base, ...readSearch, allow("edit"), allow("shell"), allow("skill"), ...addonRules(config, role), ...askList, allow("board"), allow("report")]
+    case "critic":
+    case "auditor":
+      return [...base, ...readSearch, allow("shell"), allow("skill"), ...addonRules(config, role), ...askList, allow("board"), allow("report")]
+    case "lead":
+      // Read only: every search goes to the Intern (NEED_INFO), so search output never piles up in Lead's long session.
+      return [...base, allow("read"), allow("skill"), ...addonRules(config, role), allow("report")]
     case "architect":
-      // No file or code access: they know only what Analyst's brief and answers tell them.
+    case "principal":
+      // No file or code access: they know only what Lead's brief and answers tell them.
+      // Only their configured skills may be loaded (no bare allow("skill")).
       return [deny("*"), ...(config.agents[role]?.skills ?? []).map((s) => allow("skill", s)), allow("report")]
     case "intern":
-      return [...base, ...readSearch, ...readOnly, ...addonRules(config, role), allow("report")]
+      return [...base, ...readSearch, allow("shell"), allow("skill"), ...addonRules(config, role), ...askList, allow("report")]
     case "reviewer":
-      return [...base, ...readSearch, ask("shell"), ...readOnly, ...addonRules(config, role), ...askList, allow("report")]
+      return [...base, ...readSearch, allow("shell"), allow("skill"), ...addonRules(config, role), ...askList, allow("report")]
     case "developer":
       return [
         ...base,
         ...readSearch,
         allow("edit"),
         allow("shell"),
+        allow("skill"),
         ...addonRules(config, role),
         ...askList,
         allow("report"),
       ]
-    case "operator":
-      // Runs things for the user (commands, scripts, API calls, web pages); changes no code, so no edit tool.
-      return [...base, ...readSearch, allow("shell"), allow("webfetch"), allow("websearch"), ...addonRules(config, role), ...askList, allow("report")]
   }
 }
 
@@ -130,14 +149,14 @@ function textOrFile(value: string): string {
 }
 
 /** Roles with no file or code access. */
-export const BRIEF_ONLY: Role[] = ["planner", "architect"]
+export const BRIEF_ONLY: Role[] = ["architect", "principal"]
 
 /** Configured tools a brief-only role can't use; the plugin ignores them and logs a warning. */
 export function ignoredTools(config: Config): string[] {
   return BRIEF_ONLY.flatMap((role) => {
     const a = config.agents[role] ?? {}
     const extra = [...(a.mcps ?? []), ...(a.tools ?? []), ...(a.commands ?? [])]
-    return extra.length ? [`agents.${role}: ${extra.join(", ")} ignored (${role} has no tool access; Analyst answers its questions)`] : []
+    return extra.length ? [`agents.${role}: ${extra.join(", ")} ignored (${role} has no tool access; Lead answers its questions)`] : []
   })
 }
 
@@ -145,9 +164,9 @@ export function ignoredTools(config: Config): string[] {
  * A document standard: the configured text or file, else the built-in prompt.
  * what: plan.instructions(.md); how: plan.howInstructions (how.instructions.md); research: research.instructions(.md).
  */
-export function workflowInstructions(config: Config, kind: "what" | "blocks" | "how" | "research"): string {
+export function workflowInstructions(config: Config, kind: "what" | "how" | "research"): string {
   const configured = kind === "research" ? config.workflows.research.instructions : kind === "how" ? config.workflows.plan.howInstructions : config.workflows.plan.instructions
-  const file = kind === "research" ? "research" : kind === "how" ? "how" : kind === "blocks" ? "plan.blocks" : "plan"
+  const file = kind === "research" ? "research" : kind === "how" ? "how" : "plan"
   return configured?.trim() ? textOrFile(configured) : readPrompt(path.join(PROMPT_DIR, `${file}.instructions.md`))
 }
 
@@ -156,9 +175,8 @@ function toolsNote(config: Config, role: Role): string {
   const a = config.agents[role] ?? {}
   const lines: string[] = []
   if (role === "manager") return ""
-  const skills = `- Skills: ${a.skills?.join(", ")}. Their text is at the end of your instructions; don't load them again.`
-  if (BRIEF_ONLY.includes(role)) return a.skills?.length ? `## Your tools\n\n${skills}` : ""
-  if (a.skills?.length) lines.push(skills)
+  if (BRIEF_ONLY.includes(role)) return a.skills?.length ? `## Your tools\n\n- Load these skills before you start working: ${a.skills.join(", ")}.` : ""
+  if (a.skills?.length) lines.push(`- Load these skills before you start working: ${a.skills.join(", ")}.`)
   if (a.mcps?.length) lines.push(`- MCP servers, through the execute tool: ${a.mcps.join(", ")}.`)
   if (a.tools?.length) lines.push(`- Tools: ${a.tools.join(", ")}.`)
   if (a.commands?.length) lines.push(`- Shell commands: ${a.commands.join(", ")}.`)
@@ -176,31 +194,9 @@ export function systemPrompt(config: Config, role: Role): string {
   const body = core.includes("{{instructions}}")
     ? core.replace("{{instructions}}", instructions)
     : [core, instructions].join("\n\n")
-  const parts = [body, approach(role), toolsNote(config, role), SECRETS, a.append ? textOrFile(a.append) : ""]
+  const parts = [body, toolsNote(config, role), a.append ? textOrFile(a.append) : ""]
   return parts.filter(Boolean).join("\n\n").replace(/\n{3,}/g, "\n\n")
 }
-
-/** Every worker: how a good team member works. The first lines suit every role; the last one depends on how the role works with others. */
-const APPROACH_BASE =
-  'Before you act, work out what you need to know, why you need it, and the most direct way to find it out. Keep the goal and what "done" looks like in view: the request is what the user wants, and everything else serves it.'
-const APPROACH_ROLE: Record<Exclude<Role, "manager">, string> = {
-  // Askers: they depend on others for facts.
-  analyst: "When you need others to find things for you, ask for all of it in one round and say why you need each piece, so they bring back the right depth. When you have enough to decide, decide, and say what you assumed.",
-  planner: "When you need others to find things for you, ask for all of it in one round and say why you need each piece, so they bring back the right depth. When you have enough to decide, decide, and say what you assumed.",
-  // Answerers: someone waits on them and acts on their answer alone.
-  intern: "Someone is waiting on your answer and will act on it without checking: give them everything they asked for, with the evidence, so they don't have to come back.",
-  operator: "Someone is waiting on your result and will act on it without checking: give them everything they asked for, exactly as it came out, so they don't have to come back.",
-  // Doers: they iterate.
-  developer: "When something fails twice the same way, stop and question the assumption behind it instead of trying another variation.",
-  // Critics: they judge others' work.
-  reviewer: "Look for what is wrong or missing, not for things to rewrite: every point you raise should change the outcome.",
-  architect: "Look for what is wrong or missing, not for things to rewrite: every point you raise should change the outcome.",
-}
-const approach = (role: Exclude<Role, "manager">) => `## How to approach your work\n\n${APPROACH_BASE} ${APPROACH_ROLE[role]}`
-
-/** Every worker: task files and reports are plain text on disk, so secrets stay out of them. */
-const SECRETS =
-  "Never copy a secret's value (API key, token, password, private key) into a report, brief, plan, answer or file you write, even when you read it in a file or command output: name the variable or file instead (e.g. `API_KEY` in `.env`). Pass secrets to commands by reference (`source .env`, `$API_KEY`), not by pasting them."
 
 /**
  * A front agent's prompt: the shared manager core (fixed), its workflow's part (fixed) and its
@@ -219,8 +215,12 @@ export function managerPrompt(config: Config, workflow: Workflow): string {
     .replace("{{instructions}}", instructions)
   const polishOff =
     config.polish === "off"
-      ? "Polishing is OFF: send the user's requests and replies to the team as written, without rewriting them. This overrides the polishing above."
+      ? "Polishing is OFF: send the user's requests and replies to the team as written, without rewriting them and without the [Send] [Edit] [Cancel] step. This overrides the polishing steps above."
       : ""
-  const parts = [body, polishOff, shared.append ? textOrFile(shared.append) : "", own.append ? textOrFile(own.append) : ""]
+  const autoDefault =
+    config.auto !== "off"
+      ? `This project's default mode is **${config.auto} auto**: unless the user asks for another mode, treat every request as ${config.auto} auto (see **Modes**) and call start with auto = "${config.auto}".`
+      : ""
+  const parts = [body, polishOff, autoDefault, shared.append ? textOrFile(shared.append) : "", own.append ? textOrFile(own.append) : ""]
   return parts.filter(Boolean).join("\n\n").replace(/\n{3,}/g, "\n\n")
 }

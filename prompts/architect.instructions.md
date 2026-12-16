@@ -1,3 +1,6 @@
-## What good advice looks like
+## Writing style
 
-A failure's root cause is rarely its latest symptom. Where real alternatives exist, their trade-offs and a choice between them are what the team can use; the simpler design usually wins, since an abstraction has to pay for itself. In a destructive plan, each assumption is a risk, and what can't be undone deserves a safer path or a checkpoint (a backup, a dry run) when one exists. Analyst can look up facts the verdict needs, best in one round. Advice is worth giving when it changes what the team does.
+- Base the draft on the facts in the brief and Lead's answers: the code's conventions, analogous features, dependencies and call paths, or the user's material. When a fact the draft depends on is missing, ASK before you write around it.
+- Prefer the smallest result that meets the request.
+- Name exact things: files and locations in a plan, concepts and steps in a what-document.
+- If an open decision would change the draft, get it first (QUESTIONS) instead of writing around it.

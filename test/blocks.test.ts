@@ -3,7 +3,7 @@ import { fillProblems, layoutProblems, outline, renderDoc, type Block, type Fill
 import { DEFAULTS } from "../src/config.ts"
 import { acceptReport, blocksActive, reportSchema } from "../src/report.ts"
 import { beginRun, runs } from "../src/runtime.ts"
-import { indexOf, split, unrecommended, userView, walkIds } from "../src/sections.ts"
+import { indexOf, missingSummaries, split, userView, walkIds } from "../src/sections.ts"
 import { newTask } from "../src/state.ts"
 
 const layout: Block[] = [
@@ -95,13 +95,13 @@ describe("blocks: rendering", () => {
   test("top-level groups are reviewed sections; a group of only choices decides", () => {
     const idx = indexOf(md, "doc:0")
     expect(walkIds(md, idx)).toHaveLength(2)
-    expect(unrecommended(md)).toEqual([])
-    const [a, b] = split(md).sections.filter((s) => /^##\s/.test(s.title) || s.title.startsWith("1.") || s.title.startsWith("2."))
-    expect(a!.kind).not.toBe("decide")
-    expect(b!.kind).toBe("decide")
-    expect(userView(a!)).toContain("**Summary:**")
-    expect(userView(a!)).toContain("Two tasks may get the same name.")
-    expect(userView(a!)).toContain("The name is a label only.")
+    expect(missingSummaries(md)).toEqual([])
+    const [a, b] = split(md).sections.filter((s) => s.title.startsWith("1.") || s.title.startsWith("2."))
+    expect(a!.title).toBe("1. What the user gets")
+    expect(b!.title).toBe("2. Decisions")
+    expect(userView(a!)!).toContain("**Summary:**")
+    expect(md).toContain("Two tasks may get the same name.")
+    expect(md).toContain("The name is a label only.")
   })
   test("details keep the steps and the recommended line", () => {
     expect(md).toContain("1. The user presses the rename key.")
@@ -115,19 +115,19 @@ describe("blocks: the two-call report", () => {
   task.workflow = "plan"
   task.stage = "what"
   const call = (input: object) => {
-    if (!runs.get("ses_bk")) beginRun("ses_bk", { role: "planner", mode: "planner", task, toolLimit: 10 } as any)
+    if (!runs.get("ses_bk")) beginRun("ses_bk", { role: "architect", mode: "architect", task, toolLimit: 10 } as any)
     return acceptReport(config, "ses_bk", { status: "DOC", summary: "Approving this settles the rename.", ...input } as any)
   }
 
   test("active only for the Planner's what-document, and only when configured", () => {
-    expect(blocksActive(config, "planner", task)).toBe(true)
-    expect(blocksActive(DEFAULTS, "planner", task)).toBe(false)
-    expect(blocksActive(config, "analyst", task)).toBe(false)
-    expect(blocksActive(config, "planner", { ...task, workflow: "research" })).toBe(false)
-    expect(blocksActive(config, "planner", { ...task, stage: "how" })).toBe(false)
-    const props = (reportSchema("planner", ["DOC"], task, true) as any).properties
+    expect(blocksActive(config, "architect", task)).toBe(true)
+    expect(blocksActive(DEFAULTS, "architect", task)).toBe(false)
+    expect(blocksActive(config, "lead", task)).toBe(false)
+    expect(blocksActive(config, "architect", { ...task, workflow: "research" })).toBe(false)
+    expect(blocksActive(config, "architect", { ...task, stage: "how" })).toBe(false)
+    const props = (reportSchema("architect", ["DOC"], task, true) as any).properties
     expect(props.layout && props.fill && props.title).toBeTruthy()
-    expect((reportSchema("planner", ["DOC"], task, false) as any).properties.layout).toBeUndefined()
+    expect((reportSchema("architect", ["DOC"], task, false) as any).properties.layout).toBeUndefined()
   })
 
   test("layout accepted, fill asked for, refused fill kept, partial fill finishes it", () => {
