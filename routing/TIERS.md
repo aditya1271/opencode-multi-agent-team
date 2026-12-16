@@ -69,26 +69,27 @@ Roles: worker, intern
 
 | # | model | provider | price EUR input/output | reason |
 |---|---|---|---|---|
-| 1 | `github-copilot/mai-code-2-flash` | github-copilot | 0.046181/0.230904 | "flash" small fast MAI code variant; low. |
-| 2 | `siemens/claude-haiku-5-5` | siemens | 0.087/0.435 | Haiku-class small model; list 0.087/0.435 (up to 100k context); low. |
-| 3 | `github-copilot/claude-haiku-5.5` | github-copilot | 0.092362/0.461808 | Haiku-class small model; low. |
-| 4 | `fuse-gpt-6-luna/gpt-6-luna` | fuse | 0.1/0.5 | List price 0.10/0.50 puts it at the bottom price band; small model; low. |
-| 5 | `github-copilot/mai-code-1.1-flash` | github-copilot | 0.184723/1.10834 | "flash" small fast MAI code variant; low. |
-| 6 | `fuse-gemini-3-5-flash-lite/gemini-3.5-flash-lite` | fuse | 0.621/5.175 | Flash-lite is Google's smallest/cheapest tier; list price 0.621/5.175; low. |
-| 7 | `github-copilot/gemini-3.8-flash` | github-copilot | 0.692713/3.46356 | Gemini flash tier; fast; low (conservative, copilot). |
-| 8 | `siemens/claude-haiku-4-5` | siemens | 0.87/4.35 | Haiku-class small model; list 0.87/4.35; low. |
-| 9 | `github-copilot/claude-haiku-4.5` | github-copilot | 0.923617/4.61808 | Haiku-class small model; low. |
-| 10 | `fuse-cohere-command-a/Cohere/command-a` | fuse | unknown | Cohere Command A is tuned for RAG/enterprise chat rather than agentic coding; low. |
-| 11 | `fuse-google-gemma-3-27b-it/google/gemma-3-27b-it` | fuse | unknown | 27B small open model, weak at long tool-using tasks; low. |
-| 12 | `fuse-gpt-4-1-nano/gpt-4.1-nano` | fuse | unknown | "nano" is the smallest GPT-4.1; low. |
-| 13 | `fuse-gpt-4o-mini/gpt-4o-mini` | fuse | unknown | "mini" small model of an older generation; low. |
-| 14 | `fuse-meta-llama-llama-3-1-70b-instruct/meta-llama/Llama-3.1-70B-Instruct` | fuse | unknown | Llama 3.1 70B is an older general model, not strong at agentic coding; low. |
-| 15 | `fuse-qwen-qwen3-32b/Qwen/Qwen3-32B` | fuse | unknown | 32B non-thinking dense model; low. |
-| 16 | `fuse-qwen-qwen3-5-35b/Qwen/Qwen3.5-35B` | fuse | unknown | ~35B model; small by agent standards; low. |
-| 17 | `fuse-qwen-qwen3-8-27b/Qwen/Qwen3.8-27B` | fuse | unknown | 27B model; small; low. |
-| 18 | `siemens-llm/deepseek-v4.1-flash` | siemens-llm | unknown | "flash" distilled/fast variant of DeepSeek; low. |
-| 19 | `siemens-llm/ministral-3-14b-instruct-2512` | siemens-llm | unknown | 14B Ministral; small; low. |
-| 20 | `siemens-llm/qwen-3.8-27b` | siemens-llm | unknown | 27B model; small; low. |
+| 1 | `qwen4-rts07/qwen4` | qwen4-rts07 | 0/0 | Self-hosted Qwen4 35B-A3B (3B active); no per-token cost; low tier by user request. |
+| 2 | `github-copilot/mai-code-2-flash` | github-copilot | 0.046181/0.230904 | "flash" small fast MAI code variant; low. |
+| 3 | `siemens/claude-haiku-5-5` | siemens | 0.087/0.435 | Haiku-class small model; list 0.087/0.435 (up to 100k context); low. |
+| 4 | `github-copilot/claude-haiku-5.5` | github-copilot | 0.092362/0.461808 | Haiku-class small model; low. |
+| 5 | `fuse-gpt-6-luna/gpt-6-luna` | fuse | 0.1/0.5 | List price 0.10/0.50 puts it at the bottom price band; small model; low. |
+| 6 | `github-copilot/mai-code-1.1-flash` | github-copilot | 0.184723/1.10834 | "flash" small fast MAI code variant; low. |
+| 7 | `fuse-gemini-3-5-flash-lite/gemini-3.5-flash-lite` | fuse | 0.621/5.175 | Flash-lite is Google's smallest/cheapest tier; list price 0.621/5.175; low. |
+| 8 | `github-copilot/gemini-3.8-flash` | github-copilot | 0.692713/3.46356 | Gemini flash tier; fast; low (conservative, copilot). |
+| 9 | `siemens/claude-haiku-4-5` | siemens | 0.87/4.35 | Haiku-class small model; list 0.87/4.35; low. |
+| 10 | `github-copilot/claude-haiku-4.5` | github-copilot | 0.923617/4.61808 | Haiku-class small model; low. |
+| 11 | `fuse-cohere-command-a/Cohere/command-a` | fuse | unknown | Cohere Command A is tuned for RAG/enterprise chat rather than agentic coding; low. |
+| 12 | `fuse-google-gemma-3-27b-it/google/gemma-3-27b-it` | fuse | unknown | 27B small open model, weak at long tool-using tasks; low. |
+| 13 | `fuse-gpt-4-1-nano/gpt-4.1-nano` | fuse | unknown | "nano" is the smallest GPT-4.1; low. |
+| 14 | `fuse-gpt-4o-mini/gpt-4o-mini` | fuse | unknown | "mini" small model of an older generation; low. |
+| 15 | `fuse-meta-llama-llama-3-1-70b-instruct/meta-llama/Llama-3.1-70B-Instruct` | fuse | unknown | Llama 3.1 70B is an older general model, not strong at agentic coding; low. |
+| 16 | `fuse-qwen-qwen3-32b/Qwen/Qwen3-32B` | fuse | unknown | 32B non-thinking dense model; low. |
+| 17 | `fuse-qwen-qwen3-5-35b/Qwen/Qwen3.5-35B` | fuse | unknown | ~35B model; small by agent standards; low. |
+| 18 | `fuse-qwen-qwen3-8-27b/Qwen/Qwen3.8-27B` | fuse | unknown | 27B model; small; low. |
+| 19 | `siemens-llm/deepseek-v4.1-flash` | siemens-llm | unknown | "flash" distilled/fast variant of DeepSeek; low. |
+| 20 | `siemens-llm/ministral-3-14b-instruct-2512` | siemens-llm | unknown | 14B Ministral; small; low. |
+| 21 | `siemens-llm/qwen-3.8-27b` | siemens-llm | unknown | 27B model; small; low. |
 
 ## Excluded from routing
 
