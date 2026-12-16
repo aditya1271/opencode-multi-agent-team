@@ -62,7 +62,6 @@ opencode/nemotron-3.5-lightning-free
 opencode/nemotron-3.5-super-vl-free
 opencode/seaglass-alpha-free
 opencode/tidepool-alpha-free
-qwen4-rts07/qwen4
 siemens-llm/deepseek-v4.1-flash
 siemens-llm/ministral-3-14b-instruct-2512
 siemens-llm/qwen-3.8-27b

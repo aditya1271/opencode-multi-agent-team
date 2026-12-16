@@ -143,10 +143,6 @@
     "github-copilot/mai-code-2-flash": {
       "in": 0.046181,
       "out": 0.230904
-    },
-    "qwen4-rts07/qwen4": {
-      "in": 0,
-      "out": 0
     }
   },
   "groups": {
@@ -178,7 +174,6 @@
     "fuse-qwen-qwen3-8-27b": "fuse",
     "siemens": "siemens",
     "siemens-llm": "siemens-llm",
-    "qwen4-rts07": "qwen4-rts07",
     "github-copilot": "github-copilot"
   },
   "models": {
@@ -311,11 +306,6 @@
       "tier": "low",
       "group": "fuse",
       "reason": "27B model; small; low."
-    },
-    "qwen4-rts07/qwen4": {
-      "tier": "low",
-      "group": "qwen4-rts07",
-      "reason": "Self-hosted Qwen4 35B-A3B (3B active); user confirms no per-token cost; low tier by request."
     },
     "siemens/claude-haiku-4-5": {
       "tier": "low",
@@ -573,7 +563,6 @@
       "siemens/claude-sonnet-4-6"
     ],
     "low": [
-      "qwen4-rts07/qwen4",
       "github-copilot/mai-code-2-flash",
       "siemens/claude-haiku-5-5",
       "github-copilot/claude-haiku-5.5",
